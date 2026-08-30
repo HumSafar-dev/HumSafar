@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-const DEFAULT_CENTER = [21.1702, 72.8311]; // Surat, as a sane fallback center
+const DEFAULT_CENTER = [23.0225, 72.5714]; // Ahmedabad, as a sane fallback center
 
 // Colored divIcons instead of Leaflet's default marker images, which avoids
 // the classic bundler-breaks-the-default-icon-path problem entirely.
