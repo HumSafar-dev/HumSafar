@@ -1,4 +1,12 @@
-import Link from "next/link";
+import TopBar from "@/components/brutal/TopBar";
+import MarqueeStrip from "@/components/brutal/MarqueeStrip";
+import StickerBadge from "@/components/brutal/StickerBadge";
+import StickerTag from "@/components/brutal/StickerTag";
+import EyebrowBadge from "@/components/brutal/EyebrowBadge";
+import BrutalButton from "@/components/brutal/BrutalButton";
+import StatCard from "@/components/brutal/StatCard";
+import ChatMockup from "@/components/brutal/ChatMockup";
+import AvatarChip from "@/components/brutal/AvatarChip";
 
 export const metadata = {
   title: "HumSafar — Share the ride, split the fare",
@@ -6,110 +14,160 @@ export const metadata = {
     "HumSafar matches nearby students heading the same way at the same time, so you can share a ride and split the fare.",
 };
 
+// TODO: wire to a real Firestore aggregation once a config is supplied (see
+// lib/firestoreRequests.js). Values stay null (skeleton "connecting" state)
+// until then.
+const STATS = { activeRequests: null, matchedGroups: null, savedRupees: null };
+
 export default function LandingPage() {
   return (
-    <main className="flex-1 bg-[#0a0a0a] text-[#f2f2ed] font-sans relative overflow-hidden">
-      <div className="relative max-w-6xl mx-auto px-6 py-16 md:py-24">
-        <div className="grid grid-cols-6 gap-4 md:gap-5 auto-rows-[minmax(90px,auto)]">
-          {/* Hero card */}
-          <div className="relative col-span-6 md:col-span-4 row-span-3 rounded-3xl border border-[#f2f2ed]/10 bg-[#0a0a0a] p-8 md:p-12 flex flex-col justify-center gap-6 overflow-hidden">
-            <Blob />
+    <main
+      data-brutal
+      className="flex-1 relative overflow-hidden bg-paper text-ink font-sans"
+      style={{ paddingBottom: "90px" }}
+    >
+      <TopBar left="humsafar // beta 0.1" center="ahmedabad" right="split the fare" />
 
-            <div className="relative">
-              <span className="inline-block rounded-md bg-[#ff5c7a] text-[#0a0a0a] text-xs font-bold px-3 py-1 -rotate-3 shadow-[3px_3px_0_rgba(0,0,0,0.4)]">
-                built by a GTU student
-              </span>
-            </div>
+      <div className="relative max-w-[1200px] mx-auto px-6">
+        <section
+          className="relative grid items-center gap-12"
+          style={{
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+            padding: "64px 0 0",
+          }}
+        >
+          {/* Left: headline column */}
+          <div className="relative z-[3]" style={{ minWidth: 0 }}>
+            <EyebrowBadge>ride-matching for college kids</EyebrowBadge>
 
             <h1
-              className="relative text-6xl sm:text-7xl md:text-8xl font-semibold leading-[0.9] lowercase"
-              style={{ fontFamily: "var(--font-display)" }}
+              className="font-display font-bold lowercase text-ink"
+              style={{
+                margin: "22px 0 0",
+                fontSize: "clamp(48px, 7.6vw, 128px)",
+                lineHeight: 0.9,
+                letterSpacing: "-0.03em",
+                overflowWrap: "break-word",
+                paddingRight: "0.08em",
+              }}
             >
-              hum<span className="text-[#f2f2ed]">safar</span>
+              humsafar
             </h1>
 
-            <p className="relative max-w-lg text-lg md:text-xl text-[#f2f2ed]/85">
-              You're not the only one making this exact trip right now.
-              HumSafar finds the person already headed your way and splits
-              the fare between you. Stop paying full price to travel alone.
+            <p
+              className="font-bold text-ink"
+              style={{
+                margin: "22px 0 0",
+                maxWidth: "460px",
+                fontSize: "clamp(19px, 1.6vw, 24px)",
+                lineHeight: 1.35,
+                textWrap: "pretty",
+              }}
+            >
+              stop main-character-ing your commute alone. share it.
             </p>
 
-            <Link
-              href="/find-ride"
-              className="relative w-fit inline-flex items-center justify-center rounded-full bg-[#b4ff39] text-[#0a0a0a] px-8 py-4 font-bold text-lg hover:scale-[1.03] active:scale-[0.98] transition-transform"
-            >
-              Launch App →
-            </Link>
+            <div className="flex flex-wrap items-center gap-5" style={{ marginTop: "34px" }}>
+              <BrutalButton href="/find-ride" arrow>
+                Launch App
+              </BrutalButton>
+              <StickerTag color="yellow" rotate={4}>
+                no surge, ever
+              </StickerTag>
+            </div>
           </div>
 
-          {/* Stat: active requests */}
-          <StatCard
-            label="active requests"
-            value={null}
-            className="col-span-3 md:col-span-2 row-span-1"
-          />
+          {/* Right: chat collage */}
+          <div
+            className="relative flex justify-center"
+            style={{ padding: "56px 0 64px" }}
+          >
+            <ChatMockup
+              groupInitials="LJ"
+              title="LJ 9AM WALE"
+              subtitle="24 online"
+              messages={[
+                { side: "in", text: "bhai tu bhi LJ jaa raha kal 9 baje?", time: "8:41 pm" },
+                { side: "out", text: "haa yaar chal split kar lete hai", time: "8:41 pm ✓✓" },
+              ]}
+            />
 
-          {/* Stat: matched groups (taller) */}
-          <StatCard
-            label="matched groups"
-            value={null}
-            className="col-span-3 md:col-span-2 row-span-2"
-            accent="coral"
-          />
+            <div className="absolute flex items-center z-[4]" style={{ top: "6px", left: 0 }}>
+              <AvatarChip color="blue" rotate={-14} first>
+                R
+              </AvatarChip>
+              <AvatarChip color="yellow" rotate={11}>
+                D
+              </AvatarChip>
+              <AvatarChip color="pink" rotate={-8} small>
+                +7
+              </AvatarChip>
+            </div>
 
-          {/* Stat: estimated saved (full width strip) */}
-          <StatCard
-            label="estimated ₹ saved"
-            value={null}
-            className="col-span-6 row-span-1"
-          />
+            <div className="absolute z-[5]" style={{ top: 0, right: 0 }}>
+              <StickerBadge color="yellow" rotate={13} size={15}>
+                built by a GTU student
+              </StickerBadge>
+            </div>
+            <div className="absolute z-[5]" style={{ bottom: "-6px", left: "-12%" }}>
+              <StickerBadge color="pink" rotate={-15} size={17}>
+                aadha fare, poora vibe
+              </StickerBadge>
+            </div>
+            <div className="absolute z-[5]" style={{ bottom: "74px", right: "-3%" }}>
+              <StickerBadge color="blue" rotate={10} size={14}>
+                2 min me match
+              </StickerBadge>
+            </div>
+          </div>
+        </section>
+
+        <div style={{ marginTop: "56px" }}>
+          <MarqueeStrip text="same route • same time • half the fare • same route • same time • half the fare" />
         </div>
 
-        <p className="text-center text-xs text-[#f2f2ed]/40 mt-8">
-          live stats connect once Firestore is configured — see PLANNING.md
+        <section
+          className="grid"
+          style={{
+            gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+            gap: "34px",
+            marginTop: "38px",
+            padding: "8px 8px 20px",
+          }}
+        >
+          <StatCard
+            label="active requests"
+            value={STATS.activeRequests}
+            color="blue"
+            rotate={-4}
+            barColor="yellow"
+            index={0}
+          />
+          <StatCard
+            label="matched groups"
+            value={STATS.matchedGroups}
+            color="yellow"
+            rotate={3}
+            barColor="blue"
+            index={1}
+          />
+          <StatCard
+            label="estimated ₹ saved"
+            value={STATS.savedRupees}
+            color="pink"
+            rotate={-6}
+            barColor="black"
+            index={2}
+          />
+        </section>
+
+        <p
+          className="font-mono text-xs tracking-[0.08em] uppercase text-ink"
+          style={{ margin: "34px 0 0" }}
+        >
+          counts start moving with the first request
         </p>
       </div>
     </main>
-  );
-}
-
-function StatCard({ label, value, className = "", accent = "lime" }) {
-  const accentColor = accent === "coral" ? "#ff5c7a" : "#b4ff39";
-  return (
-    <div
-      className={`rounded-3xl border border-[#f2f2ed]/10 bg-[#f2f2ed]/[0.03] p-6 flex flex-col gap-4 ${className}`}
-    >
-      <span className="text-sm lowercase text-[#f2f2ed]/60">{label}</span>
-      {value == null ? (
-        <span
-          className="h-8 w-16 rounded-md animate-stat-pulse"
-          style={{ backgroundColor: accentColor, opacity: 0.35 }}
-          aria-label="connecting"
-        />
-      ) : (
-        <span
-          className="text-3xl md:text-4xl font-bold"
-          style={{ fontFamily: "var(--font-space-mono)", color: accentColor }}
-        >
-          {value}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function Blob() {
-  return (
-    <svg
-      viewBox="0 0 200 200"
-      className="pointer-events-none absolute -right-20 -top-24 w-64 h-64 md:w-80 md:h-80 opacity-80 animate-blob-float"
-      aria-hidden="true"
-    >
-      <path
-        fill="#b4ff39"
-        d="M45.3,-58.4C58.4,-49.5,68.4,-34.5,72.6,-17.7C76.9,-0.9,75.4,17.7,67.6,32.9C59.8,48.1,45.6,59.9,29.6,66.4C13.6,72.9,-4.2,74.1,-21.1,70.1C-38,66.1,-54,56.9,-64.6,42.9C-75.2,28.9,-80.4,10.1,-78.5,-7.8C-76.6,-25.7,-67.6,-42.7,-54.1,-51.8C-40.6,-60.9,-22.6,-62.1,-4.9,-59.7C12.8,-57.3,25.6,-51.3,45.3,-58.4Z"
-        transform="translate(100 100)"
-      />
-    </svg>
   );
 }

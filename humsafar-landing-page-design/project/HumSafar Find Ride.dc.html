@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://api.fontshare.com" />
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=satoshi@500,700,900&display=swap" rel="stylesheet" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #FFFFFF; }
+  * { box-sizing: border-box; }
+  a { color: #000000; text-decoration: none; }
+  a:hover { color: #000000; }
+  input, select, button { font-family: 'Satoshi', system-ui, sans-serif; }
+  input[type="checkbox"], input[type="radio"] { accent-color: #FF3EA5; width: 20px; height: 20px; }
+  .leaflet-container { font-family: 'Space Mono', monospace; background: #FFFFFF; }
+  .leaflet-control-zoom a { border: 2px solid #000000 !important; border-radius: 0 !important; color: #000 !important; font-weight: 700; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { border-radius: 0 !important; border: 3px solid #000000; box-shadow: 5px 5px 0 #000000; }
+</style>
+</helmet>
+<div style="position: relative; min-height: 100vh; background: #FFFFFF; color: #000000; font-family: 'Satoshi', system-ui, sans-serif;">
+
+  <div style="background: #000000; color: #FFFFFF; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; overflow: hidden;">
+    <span>humsafar // find a ride</span>
+    <span>ahmedabad</span>
+    <span>split the fare</span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 28px; padding: 28px 24px 40px; align-items: start;">
+
+    <section style="display: flex; flex-direction: column; gap: 22px; min-width: 0;">
+
+      <div>
+        <h1 style="margin: 0; font-family: 'Clash Display', sans-serif; font-weight: 700; font-size: 52px; line-height: 0.9; letter-spacing: -0.03em; text-transform: lowercase;">find a ride</h1>
+        <p style="margin: 10px 0 0; max-width: 420px; font-size: 17px; font-weight: 700; line-height: 1.3;">
+          submit a request, we match you with someone nearby headed the same way.
+        </p>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 14px; padding: 4px 0 2px;">
+        <span style="transform: rotate(-7deg); background: #FFD23F; border: 3px solid #000000; box-shadow: 5px 5px 0 #000000; padding: 8px 12px; font-family: 'Anton', sans-serif; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;">{{ modeLabel }}</span>
+        <sc-if value="{{ sameGenderOnly }}" hint-placeholder-val="{{ false }}">
+          <span style="transform: rotate(5deg); background: #FF3EA5; border: 3px solid #000000; box-shadow: 5px 5px 0 #000000; padding: 8px 12px; font-family: 'Anton', sans-serif; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;">same gender only</span>
+        </sc-if>
+        <sc-if value="{{ flexiblePickup }}" hint-placeholder-val="{{ false }}">
+          <span style="transform: rotate(-4deg); background: #3D5AFE; color: #FFFFFF; border: 3px solid #000000; box-shadow: 5px 5px 0 #000000; padding: 8px 12px; font-family: 'Anton', sans-serif; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;">flexible pickup</span>
+        </sc-if>
+      </div>
+
+      <div style="background: #FFFFFF; border: 4px solid #000000; box-shadow: 10px 10px 0 #000000; padding: 20px;">
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 4px solid #000000; font-family: 'Space Mono', monospace; font-size: 12px; line-height: 1.4; text-transform: uppercase; letter-spacing: 0.06em;">
+          <span>signed in as riya p.</span>
+          <span style="text-decoration: underline; cursor: pointer;">sign out</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 18px;">
+
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">Name</label>
+            <input type="text" value="Riya Patel" readonly="readonly" style="border: 3px solid #000000; background: #FFFFFF; padding: 12px 13px; font-size: 16px; font-weight: 700; outline: none;" />
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px;">
+            <div style="display: flex; flex-direction: column; gap: 7px;">
+              <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">Gender</label>
+              <select style="border: 3px solid #000000; background: #FFD23F; padding: 12px 13px; font-size: 16px; font-weight: 700; outline: none; border-radius: 0;">
+                <option value="F">Female</option>
+                <option value="M">Male</option>
+                <option value="O">Other</option>
+              </select>
+            </div>
+            <label style="display: flex; align-items: center; gap: 10px; align-self: end; padding: 12px 13px; border: 3px solid #000000; background: #FFFFFF; font-size: 14px; font-weight: 700; cursor: pointer;">
+              <input type="checkbox" checked="{{ sameGenderOnly }}" onChange="{{ toggleSameGender }}" />
+              Match same gender only
+            </label>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 9px;">
+            <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">I am</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+              <label style="display: flex; align-items: center; gap: 9px; padding: 11px 14px; border: 3px solid #000000; background: {{ offeringBg }}; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                <input type="radio" name="role" checked="{{ isOffering }}" onChange="{{ pickOffering }}" />
+                Offering a ride
+              </label>
+              <label style="display: flex; align-items: center; gap: 9px; padding: 11px 14px; border: 3px solid #000000; background: {{ joiningBg }}; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                <input type="radio" name="role" checked="{{ isJoining }}" onChange="{{ pickJoining }}" />
+                Looking to join
+              </label>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px;">
+            <div style="display: flex; flex-direction: column; gap: 7px;">
+              <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">Mode of travel</label>
+              <select value="{{ mode }}" onChange="{{ pickMode }}" style="border: 3px solid #000000; background: #3D5AFE; color: #FFFFFF; padding: 12px 13px; font-size: 16px; font-weight: 700; outline: none; border-radius: 0;">
+                <option value="walk">Walk</option>
+                <option value="two-wheeler">Two-wheeler</option>
+                <option value="shared-auto">Shared auto</option>
+                <option value="cab">Cab (Rapido / Uber)</option>
+              </select>
+            </div>
+            <label style="display: flex; align-items: center; gap: 10px; align-self: end; padding: 12px 13px; border: 3px solid #000000; background: #FFFFFF; font-size: 14px; font-weight: 700; cursor: pointer;">
+              <input type="checkbox" checked="{{ flexiblePickup }}" onChange="{{ toggleFlexible }}" />
+              Flexible on pickup point
+            </label>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">Source</label>
+            <input type="text" value="Bopal Circle, Ahmedabad" readonly="readonly" style="border: 3px solid #000000; background: #FFFFFF; padding: 12px 13px; font-size: 16px; font-weight: 700; outline: none;" />
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">Destination</label>
+            <input type="text" value="LJ University, Sarkhej" readonly="readonly" style="border: 3px solid #000000; background: #FFFFFF; padding: 12px 13px; font-size: 16px; font-weight: 700; outline: none;" />
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 16px;">
+            <div style="display: flex; flex-direction: column; gap: 7px;">
+              <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">Earliest time</label>
+              <input type="time" value="08:45" style="border: 3px solid #000000; background: #FFFFFF; padding: 12px 13px; font-size: 16px; font-weight: 700; outline: none;" />
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 7px;">
+              <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">Latest time</label>
+              <input type="time" value="09:15" style="border: 3px solid #000000; background: #FFFFFF; padding: 12px 13px; font-size: 16px; font-weight: 700; outline: none;" />
+            </div>
+          </div>
+
+          <sc-if value="{{ isOffering }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 7px;">
+              <label style="font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;">Seats available</label>
+              <input type="number" min="1" max="8" value="2" style="width: 110px; border: 3px solid #000000; background: #FFFFFF; padding: 12px 13px; font-size: 16px; font-weight: 700; outline: none;" />
+            </div>
+          </sc-if>
+
+          <button type="button" style="margin-top: 4px; width: 100%; background: #FF3EA5; color: #000000; border: 4px solid #000000; box-shadow: 8px 8px 0 #000000; padding: 16px 22px; font-family: 'Anton', sans-serif; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; cursor: pointer;" style-hover="transform: translate(4px, 4px); box-shadow: 4px 4px 0 #000000;" style-active="transform: translate(8px, 8px); box-shadow: 0 0 0 #000000;">
+            Submit request
+          </button>
+        </div>
+      </div>
+
+      <div style="background: #000000; color: #FFFFFF; padding: 9px 14px; font-family: 'Anton', sans-serif; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; overflow: hidden;">
+        matches &#8226; matches &#8226; matches &#8226; matches &#8226; matches
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 26px; padding: 4px 6px 12px;">
+
+        <div style="transform: rotate(-2.5deg); background: #FFD23F; border: 4px solid #000000; box-shadow: 10px 10px 0 #000000; padding: 18px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+            <span style="font-family: 'Anton', sans-serif; font-size: 20px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase;">Aarav M. + 2 riders</span>
+            <span style="background: #000000; color: #FFFFFF; padding: 5px 9px; font-family: 'Space Mono', monospace; font-weight: 700; font-size: 11px; text-transform: uppercase; white-space: nowrap;">two-wheeler</span>
+          </div>
+          <ul style="margin: 14px 0 0; padding-left: 20px; font-size: 15px; font-weight: 700; line-height: 1.6;">
+            <li>Riya P. &#8212; pays ~&#8377;74 (saves ~&#8377;148 vs. solo)</li>
+            <li>Devansh K. &#8212; pays ~&#8377;74 (saves ~&#8377;148 vs. solo)</li>
+          </ul>
+          <p style="margin: 14px 0 0; font-family: 'Space Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">
+            trip ~12.3km &#183; &#8377;18/km &#183; split 3 ways
+          </p>
+        </div>
+
+        <div style="transform: rotate(2deg); background: #3D5AFE; color: #FFFFFF; border: 4px solid #000000; box-shadow: 10px 10px 0 #000000; padding: 18px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+            <span style="font-family: 'Anton', sans-serif; font-size: 20px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase;">Sneha T. + 1 rider</span>
+            <span style="background: #FFFFFF; color: #000000; padding: 5px 9px; font-family: 'Space Mono', monospace; font-weight: 700; font-size: 11px; text-transform: uppercase; white-space: nowrap;">shared auto</span>
+          </div>
+          <ul style="margin: 14px 0 0; padding-left: 20px; font-size: 15px; font-weight: 700; line-height: 1.6;">
+            <li>Meet S. &#8212; pays ~&#8377;81 (saves ~&#8377;81 vs. solo)</li>
+          </ul>
+          <p style="margin: 14px 0 0; font-family: 'Space Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;">
+            trip ~9.0km &#183; &#8377;18/km &#183; split 2 ways
+          </p>
+        </div>
+
+        <div style="transform: rotate(-1.5deg); background: #FF3EA5; border: 4px solid #000000; box-shadow: 10px 10px 0 #000000; padding: 18px;">
+          <span style="font-family: 'Anton', sans-serif; font-size: 20px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase;">Waiting</span>
+          <ul style="margin: 12px 0 0; padding-left: 20px; font-size: 15px; font-weight: 700; line-height: 1.6;">
+            <li>Kabir J. (cab, joining) &#8212; searching</li>
+            <li>Ananya R. (walk, joining) &#8212; searching</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section style="position: sticky; top: 20px; min-width: 0;">
+      <div style="background: #FFFFFF; border: 4px solid #000000; box-shadow: 12px 12px 0 #000000; padding: 0; overflow: hidden;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; background: #000000; color: #FFFFFF; font-family: 'Anton', sans-serif; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase;">
+          <span>live map</span>
+          <span style="display: flex; align-items: center; gap: 14px; font-family: 'Space Mono', monospace; font-size: 11px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 12px; height: 12px; background: #FF3EA5; border: 2px solid #FFFFFF;"></span>offering</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 12px; height: 12px; background: #3D5AFE; border: 2px solid #FFFFFF;"></span>joining</span>
+          </span>
+        </div>
+        <div ref="{{ mapRef }}" style="height: 640px; width: 100%; border-top: 4px solid #000000;"></div>
+      </div>
+      <p style="margin: 14px 2px 0; font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;">
+        openstreetmap tiles &#183; osrm road distance &#183; &#8377;18/km
+      </p>
+    </section>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{}">
+const MODE_LABELS = {
+  walk: "walk",
+  "two-wheeler": "two-wheeler",
+  "shared-auto": "shared auto",
+  cab: "cab (rapido / uber)",
+};
+
+const PINS = [
+  { pos: [23.0365, 72.4795], role: "offering", name: "Aarav M.", mode: "two-wheeler" },
+  { pos: [23.0225, 72.5714], role: "joining", name: "Riya P.", mode: "two-wheeler" },
+  { pos: [23.0121, 72.5102], role: "joining", name: "Devansh K.", mode: "two-wheeler" },
+  { pos: [23.0508, 72.5266], role: "offering", name: "Sneha T.", mode: "shared-auto" },
+  { pos: [22.9955, 72.5410], role: "joining", name: "Meet S.", mode: "shared-auto" },
+];
+
+class Component extends DCLogic {
+  state = { role: "joining", mode: "two-wheeler", sameGenderOnly: false, flexiblePickup: true };
+
+  constructor(props) {
+    super(props);
+    this.mapRef = React.createRef();
+  }
+
+  componentDidMount() {
+    const boot = () => {
+      if (!window.L || !this.mapRef.current) {
+        this._t = setTimeout(boot, 120);
+        return;
+      }
+      const map = window.L.map(this.mapRef.current, { scrollWheelZoom: true }).setView([23.0225, 72.5714], 12);
+      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(map);
+      const icon = (color) =>
+        window.L.divIcon({
+          className: "",
+          html: `<div style="width:18px;height:18px;background:${color};border:3px solid #000;box-shadow:3px 3px 0 #000;"></div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        });
+      PINS.forEach((p) => {
+        window.L.marker(p.pos, { icon: icon(p.role === "offering" ? "#FF3EA5" : "#3D5AFE") })
+          .addTo(map)
+          .bindPopup(
+            `<strong>${p.name}</strong><br/>${p.role === "offering" ? "Offering a ride" : "Looking to join"} · ${p.mode}`
+          );
+      });
+      this._map = map;
+      setTimeout(() => map.invalidateSize(), 200);
+    };
+    boot();
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this._t);
+    if (this._map) this._map.remove();
+  }
+
+  renderVals() {
+    const s = this.state;
+    return {
+      mapRef: this.mapRef,
+      mode: s.mode,
+      modeLabel: MODE_LABELS[s.mode],
+      sameGenderOnly: s.sameGenderOnly,
+      flexiblePickup: s.flexiblePickup,
+      isOffering: s.role === "offering",
+      isJoining: s.role === "joining",
+      offeringBg: s.role === "offering" ? "#FFD23F" : "#FFFFFF",
+      joiningBg: s.role === "joining" ? "#FFD23F" : "#FFFFFF",
+      pickOffering: () => this.setState({ role: "offering" }),
+      pickJoining: () => this.setState({ role: "joining" }),
+      pickMode: (e) => this.setState({ mode: e.target.value }),
+      toggleSameGender: (e) => this.setState({ sameGenderOnly: e.target.checked }),
+      toggleFlexible: (e) => this.setState({ flexiblePickup: e.target.checked }),
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -8,58 +8,95 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
+  --font-sans: "Satoshi", system-ui, sans-serif;
   --font-mono: var(--font-space-mono);
 
-  /* New bento/Gen-Z landing page palette -- scoped to app/page.js only,
-     the rest of the app keeps the adaptive light/dark tokens above. */
-  --color-bg: #0a0a0a;
-  --color-lime: #b4ff39;
-  --color-coral: #ff5c7a;
-  --color-offwhite: #f2f2ed;
+  /* Flat meme-brutalism design system -- see HANDOFF.md */
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+  --color-pink: #ff3ea5;
+  --color-blue: #3d5afe;
+  --color-yellow: #ffd23f;
   --font-display: "Clash Display", sans-serif;
+  --font-accent: var(--font-anton), sans-serif;
+
+  --shadow-hard-4: 4px 4px 0 #000000;
+  --shadow-hard-5: 5px 5px 0 #000000;
+  --shadow-hard-6: 6px 6px 0 #000000;
+  --shadow-hard-7: 7px 7px 0 #000000;
+  --shadow-hard-8: 8px 8px 0 #000000;
+  --shadow-hard-10: 10px 10px 0 #000000;
+  --shadow-hard-12: 12px 12px 0 #000000;
+  --shadow-none: 0 0 0 #000000;
+
+  --radius-none: 0px;
+  --radius-DEFAULT: 0px;
 }
 
-@keyframes blob-float {
-  0%,
+@keyframes hs3-load {
+  0% {
+    width: 14%;
+  }
   100% {
-    transform: translate(0, 0) rotate(0deg) scale(1);
-  }
-  33% {
-    transform: translate(14px, -18px) rotate(6deg) scale(1.04);
-  }
-  66% {
-    transform: translate(-10px, 10px) rotate(-4deg) scale(0.98);
+    width: 100%;
   }
 }
 
-.animate-blob-float {
-  animation: blob-float 10s ease-in-out infinite;
-}
-
-@keyframes stat-pulse {
+@keyframes hs3-flash {
   0%,
-  100% {
+  49% {
     opacity: 1;
   }
-  50% {
-    opacity: 0.35;
+  50%,
+  100% {
+    opacity: 0;
   }
 }
 
-.animate-stat-pulse {
-  animation: stat-pulse 1.8s ease-in-out infinite;
+.animate-hs-load {
+  animation: hs3-load 2.2s steps(6) infinite;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.animate-hs-flash {
+  animation: hs3-flash 1.4s steps(1) infinite;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Brutalist page shell resets (scoped to elements inside [data-brutal]) */
+[data-brutal] * {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
+[data-brutal] a {
+  color: #000000;
+  text-decoration: none;
+}
+[data-brutal] a:hover {
+  color: #000000;
+}
+[data-brutal] input[type="checkbox"],
+[data-brutal] input[type="radio"] {
+  accent-color: #ff3ea5;
+  width: 20px;
+  height: 20px;
+}
+[data-brutal] .leaflet-container {
+  font-family: "Space Mono", monospace;
+  background: #ffffff;
+}
+[data-brutal] .leaflet-control-zoom a {
+  border: 2px solid #000 !important;
+  border-radius: 0 !important;
+  color: #000 !important;
+  font-weight: 700;
+}
+[data-brutal] .leaflet-popup-content-wrapper,
+[data-brutal] .leaflet-popup-tip {
+  border-radius: 0 !important;
+  border: 3px solid #000;
+  box-shadow: 5px 5px 0 #000;
 }

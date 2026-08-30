@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/AuthContext";
+import BrutalButton from "./brutal/BrutalButton";
 
 // Wraps content that requires a signed-in user (e.g. the request form).
 // Shows a Google Sign-In prompt instead of children until auth resolves.
@@ -9,26 +10,23 @@ export default function SignInGate({ children }) {
 
   if (loading) {
     return (
-      <p className="text-sm text-[var(--foreground)]/60 py-8 text-center">
-        Checking sign-in status…
+      <p className="font-mono text-xs uppercase tracking-[0.08em] py-8 text-center">
+        checking sign-in status…
       </p>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex flex-col items-center gap-4 py-12 text-center">
-        <p className="text-[var(--foreground)]/80">
+      <div className="flex flex-col items-center gap-4 py-10 text-center">
+        <p className="font-bold text-base">
           Sign in with Google to submit or view ride requests.
         </p>
-        <button
-          onClick={signInWithGoogle}
-          className="inline-flex items-center gap-2 rounded-full border border-black/10 dark:border-white/20 px-6 py-2.5 font-medium hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-        >
+        <BrutalButton onClick={signInWithGoogle} size="submit">
           Sign in with Google
-        </button>
+        </BrutalButton>
         {error && (
-          <p className="text-sm text-red-600 max-w-sm">
+          <p className="font-mono text-xs uppercase tracking-[0.05em] text-pink max-w-sm">
             {error} (expected until a real Firebase config is set in
             lib/firebaseConfig.js)
           </p>
@@ -39,15 +37,13 @@ export default function SignInGate({ children }) {
 
   return (
     <div>
-      <div className="flex items-center justify-end gap-3 mb-4 text-sm">
-        <span className="text-[var(--foreground)]/70">
-          Signed in as {user.displayName || user.email}
-        </span>
-        <button
-          onClick={signOutUser}
-          className="underline text-[var(--foreground)]/60 hover:text-[var(--foreground)]"
-        >
-          Sign out
+      <div
+        className="flex items-center justify-between gap-3 flex-wrap font-mono text-xs leading-[1.4] uppercase tracking-[0.06em]"
+        style={{ paddingBottom: "14px", marginBottom: "18px", borderBottom: "4px solid #000000" }}
+      >
+        <span>signed in as {user.displayName || user.email}</span>
+        <button onClick={signOutUser} className="underline cursor-pointer">
+          sign out
         </button>
       </div>
       {children}

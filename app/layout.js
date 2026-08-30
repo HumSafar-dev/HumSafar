@@ -1,12 +1,14 @@
-import { Inter, Space_Mono } from "next/font/google";
+import { Anton, Space_Mono } from "next/font/google";
 import { AuthProvider } from "@/lib/AuthContext";
 import "./globals.css";
 
-// Clash Display isn't on Google Fonts -- pulled from Fontshare via <link>
-// in <head> below, exposed as the --font-display CSS var (see globals.css).
-const inter = Inter({
-  variable: "--font-inter",
+// Clash Display + Satoshi aren't on Google Fonts -- pulled from Fontshare
+// via <link> in <head> below. Exposed as plain font-family strings
+// ('Clash Display' / 'Satoshi') since next/font can't self-host them.
+const anton = Anton({
+  variable: "--font-anton",
   subsets: ["latin"],
+  weight: "400",
 });
 
 const spaceMono = Space_Mono({
@@ -24,12 +26,12 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${spaceMono.variable} h-full antialiased`}
+      className={`${anton.variable} ${spaceMono.variable} h-full antialiased`}
     >
       <head>
         <link rel="preconnect" href="https://api.fontshare.com" />
         <link
-          href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&display=swap"
+          href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=satoshi@500,700,900&display=swap"
           rel="stylesheet"
         />
       </head>

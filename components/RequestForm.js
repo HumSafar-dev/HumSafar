@@ -1,7 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AddressAutocomplete from "./AddressAutocomplete";
+import BrutalInput from "./brutal/BrutalInput";
+import BrutalSelect from "./brutal/BrutalSelect";
+import BrutalCheckField from "./brutal/BrutalCheckField";
+import BrutalRadioPill from "./brutal/BrutalRadioPill";
+import BrutalButton from "./brutal/BrutalButton";
 
 const MODES = [
   { value: "walk", label: "Walk" },
@@ -27,12 +32,18 @@ const initialState = {
   seats: 1,
 };
 
-export default function RequestForm({ onSubmit }) {
+export default function RequestForm({ onSubmit, onFieldsChange }) {
   const [fields, setFields] = useState(initialState);
   const [source, setSource] = useState(null);
   const [destination, setDestination] = useState(null);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Reports live field state upward for display purposes only (e.g. the
+  // find-ride page's filter-tag row) -- does not affect fields/validation.
+  useEffect(() => {
+    onFieldsChange?.(fields);
+  }, [fields, onFieldsChange]);
 
   function update(key, value) {
     setFields((f) => ({ ...f, [key]: value }));
@@ -85,92 +96,75 @@ export default function RequestForm({ onSubmit }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">Name</label>
-        <input
-          type="text"
-          required
-          value={fields.name}
-          onChange={(e) => update("name", e.target.value)}
-          className="rounded-md border border-black/15 dark:border-white/20 px-3 py-2 bg-transparent"
+    <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]">
+      <BrutalInput
+        label="Name"
+        type="text"
+        required
+        value={fields.name}
+        onChange={(e) => update("name", e.target.value)}
+      />
+
+      <div
+        className="grid gap-4"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}
+      >
+        <BrutalSelect
+          label="Gender"
+          fill="yellow"
+          value={fields.gender}
+          onChange={(e) => update("gender", e.target.value)}
+        >
+          <option value="F">Female</option>
+          <option value="M">Male</option>
+          <option value="O">Other</option>
+        </BrutalSelect>
+        <BrutalCheckField
+          label="Match same gender only"
+          checked={fields.sameGenderOnly}
+          onChange={(e) => update("sameGenderOnly", e.target.checked)}
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Gender</label>
-          <select
-            value={fields.gender}
-            onChange={(e) => update("gender", e.target.value)}
-            className="rounded-md border border-black/15 dark:border-white/20 px-3 py-2 bg-transparent"
-          >
-            <option value="F">Female</option>
-            <option value="M">Male</option>
-            <option value="O">Other</option>
-          </select>
-        </div>
-        <div className="flex items-end pb-2">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={fields.sameGenderOnly}
-              onChange={(e) => update("sameGenderOnly", e.target.checked)}
-            />
-            Match same gender only
-          </label>
+      <div className="flex flex-col gap-[9px]">
+        <label className="font-accent text-sm tracking-[0.06em] uppercase">I am</label>
+        <div className="flex flex-wrap gap-3">
+          <BrutalRadioPill
+            name="role"
+            label="Offering a ride"
+            checked={fields.role === "offering"}
+            onChange={() => update("role", "offering")}
+          />
+          <BrutalRadioPill
+            name="role"
+            label="Looking to join"
+            checked={fields.role === "joining"}
+            onChange={() => update("role", "joining")}
+          />
         </div>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">I am</label>
-        <div className="flex gap-4 text-sm">
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="role"
-              checked={fields.role === "offering"}
-              onChange={() => update("role", "offering")}
-            />
-            Offering a ride
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="role"
-              checked={fields.role === "joining"}
-              onChange={() => update("role", "joining")}
-            />
-            Looking to join
-          </label>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Mode of travel</label>
-          <select
-            value={fields.mode}
-            onChange={(e) => update("mode", e.target.value)}
-            className="rounded-md border border-black/15 dark:border-white/20 px-3 py-2 bg-transparent"
-          >
-            {MODES.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-end pb-2">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={fields.flexiblePickup}
-              onChange={(e) => update("flexiblePickup", e.target.checked)}
-            />
-            Flexible on exact pickup point
-          </label>
-        </div>
+      <div
+        className="grid gap-4"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}
+      >
+        <BrutalSelect
+          label="Mode of travel"
+          fill="blue"
+          value={fields.mode}
+          onChange={(e) => update("mode", e.target.value)}
+        >
+          {MODES.map((m) => (
+            <option key={m.value} value={m.value}>
+              {m.label}
+            </option>
+          ))}
+        </BrutalSelect>
+        <BrutalCheckField
+          label="Flexible on exact pickup point"
+          checked={fields.flexiblePickup}
+          onChange={(e) => update("flexiblePickup", e.target.checked)}
+        />
       </div>
 
       <AddressAutocomplete
@@ -188,53 +182,46 @@ export default function RequestForm({ onSubmit }) {
         required
       />
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Earliest time</label>
-          <input
-            type="time"
-            required
-            value={fields.earliestTime}
-            onChange={(e) => update("earliestTime", e.target.value)}
-            className="rounded-md border border-black/15 dark:border-white/20 px-3 py-2 bg-transparent"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Latest time</label>
-          <input
-            type="time"
-            required
-            value={fields.latestTime}
-            onChange={(e) => update("latestTime", e.target.value)}
-            className="rounded-md border border-black/15 dark:border-white/20 px-3 py-2 bg-transparent"
-          />
-        </div>
+      <div
+        className="grid gap-4"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}
+      >
+        <BrutalInput
+          label="Earliest time"
+          type="time"
+          required
+          value={fields.earliestTime}
+          onChange={(e) => update("earliestTime", e.target.value)}
+        />
+        <BrutalInput
+          label="Latest time"
+          type="time"
+          required
+          value={fields.latestTime}
+          onChange={(e) => update("latestTime", e.target.value)}
+        />
       </div>
 
       {fields.role === "offering" && (
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Seats available</label>
-          <input
-            type="number"
-            min={1}
-            max={8}
-            required
-            value={fields.seats}
-            onChange={(e) => update("seats", e.target.value)}
-            className="rounded-md border border-black/15 dark:border-white/20 px-3 py-2 bg-transparent w-24"
-          />
-        </div>
+        <BrutalInput
+          label="Seats available"
+          type="number"
+          min={1}
+          max={8}
+          required
+          value={fields.seats}
+          onChange={(e) => update("seats", e.target.value)}
+          className="w-[110px]"
+        />
       )}
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="font-mono text-xs uppercase tracking-[0.05em] text-pink">{error}</p>
+      )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="rounded-full bg-emerald-600 text-white font-semibold py-2.5 hover:bg-emerald-700 transition-colors disabled:opacity-50"
-      >
+      <BrutalButton type="submit" size="submit" fullWidth disabled={submitting}>
         {submitting ? "Submitting…" : "Submit request"}
-      </button>
+      </BrutalButton>
     </form>
   );
 }

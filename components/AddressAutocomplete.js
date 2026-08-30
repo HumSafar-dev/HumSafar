@@ -53,8 +53,8 @@ export default function AddressAutocomplete({
   }
 
   return (
-    <div className="relative flex flex-col gap-1">
-      <label className="text-sm font-medium">{label}</label>
+    <div className="relative flex flex-col gap-[7px]">
+      <label className="font-accent text-sm tracking-[0.06em] uppercase">{label}</label>
       <input
         type="text"
         required={required}
@@ -67,13 +67,16 @@ export default function AddressAutocomplete({
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        className="rounded-md border border-black/15 dark:border-white/20 px-3 py-2 bg-transparent"
+        className="border-[3px] border-ink bg-paper px-[13px] py-3 font-bold text-base outline-none"
       />
       {open && (loading || suggestions.length > 0) && (
-        <ul className="absolute top-full mt-1 z-10 w-full max-h-56 overflow-y-auto rounded-md border border-black/15 dark:border-white/20 bg-[var(--background)] shadow-lg">
+        <ul
+          className="absolute top-full mt-1.5 z-10 w-full max-h-56 overflow-y-auto bg-paper border-[3px] border-ink font-bold text-sm"
+          style={{ boxShadow: "5px 5px 0 #000000" }}
+        >
           {loading && (
-            <li className="px-3 py-2 text-sm text-[var(--foreground)]/50">
-              Searching…
+            <li className="px-3.5 py-2.5 font-mono font-normal text-xs uppercase tracking-[0.05em]">
+              searching…
             </li>
           )}
           {!loading &&
@@ -81,7 +84,7 @@ export default function AddressAutocomplete({
               <li
                 key={`${s.lat}-${s.lng}-${i}`}
                 onMouseDown={() => handlePick(s)}
-                className="px-3 py-2 text-sm cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                className="px-3.5 py-2.5 cursor-pointer hover:bg-yellow border-b-[3px] border-ink last:border-b-0"
               >
                 {s.label}
               </li>
