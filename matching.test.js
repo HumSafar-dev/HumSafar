@@ -159,6 +159,22 @@ const requests = [
     latestTime: 570,
     seats: null,
   },
+  // 11. Offering with unfilled seats and zero compatible joiners — should appear
+  // in results as its own entry with status "waiting for riders", not be dropped.
+  {
+    id: "r11",
+    name: "Yash",
+    gender: "M",
+    sameGenderOnly: false,
+    role: "offering",
+    mode: "cab", // unique mode — no joiner in this dataset uses "cab"
+    flexiblePickup: false,
+    source: BASE,
+    destination: DEST_BASE,
+    earliestTime: 480,
+    latestTime: 510,
+    seats: 4,
+  },
 ];
 
 function assert(condition, message) {
@@ -238,6 +254,15 @@ assert(
 assert(
   result.unmatched.some((r) => r.id === "r10"),
   "r10 (walk mode, no offering exists) ends up unmatched"
+);
+
+// Waiting-for-riders: r11 (offering, unfilled seats, zero compatible joiners)
+// must appear in results with status "waiting for riders", not be dropped.
+const r11Result = result.unmatched.find((r) => r.id === "r11");
+assert(!!r11Result, "r11 (offering with no compatible joiners) is not silently dropped");
+assert(
+  !!r11Result && r11Result.status === "waiting for riders",
+  "r11 is tagged with status 'waiting for riders'"
 );
 
 console.log("\nDone.");

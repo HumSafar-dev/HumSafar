@@ -112,10 +112,15 @@ function matchRequests(requests, options = {}) {
   }
 
   const matchedOfferingIds = new Set(groups.map((g) => g.offering.id));
-  const unmatched = requests.filter((r) => {
-    if (r.role === "offering") return !matchedOfferingIds.has(r.id);
-    return !claimedJoinerIds.has(r.id);
-  });
+  const unmatched = requests
+    .filter((r) => {
+      if (r.role === "offering") return !matchedOfferingIds.has(r.id);
+      return !claimedJoinerIds.has(r.id);
+    })
+    .map((r) => ({
+      ...r,
+      status: r.role === "offering" ? "waiting for riders" : "no match found",
+    }));
 
   return { groups, unmatched };
 }
