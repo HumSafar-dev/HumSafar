@@ -1,0 +1,24 @@
+import "dotenv/config";
+import express from "express";
+import mongoose from "mongoose";
+import { connectDB } from "./db.js";
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+
+app.get("/api/health", (req, res) => {
+    res.json({
+        status: "ok",
+        app: "humsafar-api",
+        db: mongoose.connection.readyState === 1 ? "connected" : "not connected",
+    });
+});
+
+async function start() {
+    await connectDB(process.env.MONGODB_URI);
+    app.listen(PORT, () => {
+        console.log(`API running on http://localhost:${PORT}`);
+    });
+}
+
+start();
