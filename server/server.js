@@ -2,9 +2,13 @@ import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
 import { connectDB } from "./db.js";
+import userRoutes from "./routes/users.js";
 
 const app = express();
 const PORT = process.env.PORT || 4000;
+
+app.use(express.json());
+app.use("/api/users", userRoutes);
 
 app.get("/api/health", (req, res) => {
     res.json({
