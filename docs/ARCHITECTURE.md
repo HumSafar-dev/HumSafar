@@ -1,0 +1,101 @@
+# HumSafar architecture
+
+Two programs that talk over HTTP and WebSockets.
+
+```
+Browser (Next.js, Vercel)                         Server (Express, Render/Railway/etc.)
+  app/ pages  ──── fetch + Bearer token ────────▶  routes/  ─▶ models/ ─▶ MongoDB Atlas
+  components/ ──── Socket.IO (chat) ────────────▶  socket.js
+  Firebase Auth (Google sign-in)  ◀── verifies ID token ──  middleware/auth.js (firebase-admin)
+```
+
+## Sign-in
+
+The web app signs people in with Firebase (Google). Every API call sends the
+Firebase ID token as `Authorization: Bearer <token>` (`lib/api.js`). The server
+verifies it with `firebase-admin` (`server/middleware/auth.js`) and finds the
+person's profile in MongoDB. The chat uses the same token in the Socket.IO
+handshake.
+
+`ALLOW_DEV_AUTH=true` lets scripts pretend to be a user with an `x-dev-uid`
+header. It is for local testing only, and the server refuses to start with it
+on when `NODE_ENV=production`.
+
+## The core loop
+
+1. **Profile**: name, gender, college, optional UPI id (`POST /api/users/me`).
+2. **Verification**: a Google account on a college domain (`.edu`, `.edu.in`,
+   `.ac.in`, or `VERIFIED_EMAIL_DOMAINS`) is verified at once. Otherwise the
+   person uploads an ID photo (stored in MongoDB), and an admin approves it on
+   `/admin`. The photo is deleted after the decision. Only verified people can
+   propose or accept groups.
+3. **Request**: a person posts a ride request (offering or joining, mode, date,
+   time window, pickup and drop-off). Road distance comes from OSRM in the
+   browser. A request can repeat weekly (a "usual ride").
+4. **Matches**: `GET /api/matches` runs the matching engine over all open
+   requests and returns, for each of my requests, a possible group.
+5. **Propose / accept**: `POST /api/groups/propose` turns a match into a
+   proposal. Everyone else accepts or declines. When all accept, the group is
+   **confirmed**. A decline removes that person (and they are never matched
+   with those people again). Unanswered proposals expire after 12 hours.
+6. **Chat**: opens when the group is confirmed (Socket.IO, one room per group).
+7. **Ride**: any member marks the ride done once it has started (or a
+   background job does, six hours after the window). Chat closes.
+8. **After**: ratings, report/block, fare split and settle-up.
+
+## Matching (`server/matching/`)
+
+`matching.js` is pure: no database, no network. `computeGroups(requests)` takes
+plain request objects and returns `{ groups, waiting, unmatched }`. Rules:
+same date and mode, gender preference (both ways, and between joiners), time
+windows within 30 minutes of each other, pickups within 1.2 km (2.5 km if
+either person is flexible), drop-offs within the same radius. `two_wheeler`
+takes one joiner, other modes up to three (and no more than the seats on
+offer). A driver nobody matches is `waiting`. `matching.test.js` has the tests
+(`cd server && npm test`).
+
+`lib/matchPool.js` is the thin layer that loads open requests from MongoDB,
+adds block lists, and calls the engine.
+
+## Privacy
+
+- Until a group is confirmed, other people see first names only, pickup and
+  drop-off snapped to a ~550 m grid, and the address cut down to the wider
+  area (`lib/privacy.js`). Your own request is always exact.
+- After confirmation, group members see full names and exact places.
+- Phone numbers are rejected in chat (`lib/chatRules.js`). Note: a UPI id can
+  contain a phone number. It is shown only to the people who need to pay that
+  driver, after confirmation.
+- Blocking someone hides their chat messages from you, stops matches in both
+  directions, and removes you from any shared upcoming ride.
+
+## Money
+
+`lib/fare.js`: fare = road distance x a per-km rate for the mode (cab 18,
+shared auto 12, two-wheeler 6, walking 0), split evenly across the group and
+rounded up. Settle-up is a UPI deep link plus "I've paid" and "received"
+buttons. No payment provider is involved.
+
+## Background jobs (`server/jobs/maintenance.js`)
+
+Every 10 minutes: post requests for usual rides (today and tomorrow, once per
+day), notify people once when a possible group appears, expire stale proposals,
+close old confirmed rides. Everything is idempotent, so running twice is safe.
+
+## Where things live
+
+```
+app/                  pages: /, /find-ride, /my-rides, /groups/[id], /profile, /admin
+components/           brutalist UI (brutal/, ui/) and feature components
+lib/                  api client, auth context, geo (Nominatim, OSRM), small helpers
+server/server.js      Express + Socket.IO setup, CORS, routes
+server/routes/        one file per area (users, rides, matches, groups, safety, ...)
+server/models/        Mongoose models
+server/lib/           views (what the API may show), privacy, fare, chat rules, ...
+server/matching/      the pure matching engine and its tests
+server/jobs/          background chores
+```
+
+## Environment variables
+
+See `server/.env.example` and `.env.example` (web app).

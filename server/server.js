@@ -17,6 +17,12 @@ import { startMaintenance } from "./jobs/maintenance.js";
 import { createServer } from "http";
 import { attachSocket } from "./socket.js";
 
+// Dev auth trusts any made-up user id. It must never run in production.
+if (process.env.ALLOW_DEV_AUTH === "true" && process.env.NODE_ENV === "production") {
+    console.error("ALLOW_DEV_AUTH=true is not allowed when NODE_ENV=production. Refusing to start.");
+    process.exit(1);
+}
+
 const app = express();
 const PORT = process.env.PORT || 4000;
 // The Next.js site's address. Browsers on other addresses are refused.

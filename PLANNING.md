@@ -1,3 +1,8 @@
+> **Status:** this was the original scope. The prototype has since moved on:
+> data lives in MongoDB (Express API in `server/`), not Firestore; in-app chat,
+> ratings, verification and settle-up were added. See `docs/ARCHITECTURE.md`
+> for how it works today.
+
 ## HumSafar — Locked Scope
 
 **Frontend:** Next.js (React) using the App Router. Styled with Tailwind CSS.
