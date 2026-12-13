@@ -38,6 +38,8 @@ export function memberView(request, { exact, viewerId }) {
         name: exact ? user.name : firstName(user.name),
         gender: user.gender,
         verified: user.verificationStatus === "verified",
+        // Like the name: only after the group is confirmed.
+        college: exact ? user.collegeRef?.name || user.college || null : null,
         ratingAvg: user.ratingCount ? +user.ratingAvg.toFixed(1) : null,
         ratingCount: user.ratingCount || 0,
         role: request.role,

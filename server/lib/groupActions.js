@@ -7,7 +7,10 @@ import { announceChatClosed } from "./chat.js";
 export const PROPOSAL_TTL_HOURS = 12;
 
 export async function populateGroup(query) {
-    return query.populate("members.user").populate({ path: "members.request", populate: { path: "user" } });
+    const college = { path: "collegeRef", select: "name city status" };
+    return query
+        .populate({ path: "members.user", populate: college })
+        .populate({ path: "members.request", populate: { path: "user", populate: college } });
 }
 
 // Once everyone accepted, the group becomes a confirmed ride.
