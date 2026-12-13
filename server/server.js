@@ -7,15 +7,30 @@ import { requireAuth } from "./middleware/auth.js";
 import rideRoutes from "./routes/rides.js";
 import matchRoutes from "./routes/matches.js";
 import groupRoutes from "./routes/groups.js";
+import safetyRoutes from "./routes/safety.js";
+import { createServer } from "http";
+import { attachSocket } from "./socket.js";
 
 const app = express();
 const PORT = process.env.PORT || 4000;
+// The Next.js site's address. Browsers on other addresses are refused.
+const CORS_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:3000";
 
+app.use((req, res, next) => {
+    res.set({
+        "Access-Control-Allow-Origin": CORS_ORIGIN,
+        "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Dev-Uid, X-Dev-Email",
+        "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+    });
+    if (req.method === "OPTIONS") return res.sendStatus(204);
+    next();
+});
 app.use(express.json());
 app.use("/api/rides", requireAuth, rideRoutes);
 app.use("/api/users", requireAuth, userRoutes);
 app.use("/api/matches", requireAuth, matchRoutes);
 app.use("/api/groups", requireAuth, groupRoutes);
+app.use("/api/safety", requireAuth, safetyRoutes);
 
 app.get("/api/health", (req, res) => {
     res.json({
@@ -27,7 +42,9 @@ app.get("/api/health", (req, res) => {
 
 async function start() {
     await connectDB(process.env.MONGODB_URI);
-    app.listen(PORT, () => {
+    const httpServer = createServer(app);
+    attachSocket(httpServer, CORS_ORIGIN);
+    httpServer.listen(PORT, () => {
         console.log(`API running on http://localhost:${PORT}`);
     });
 }

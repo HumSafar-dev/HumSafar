@@ -6,7 +6,11 @@ import { requireProfile, requireVerified } from "../middleware/profile.js";
 import { loadMatches } from "../lib/matchPool.js";
 import { groupView } from "../lib/groupView.js";
 import { notify } from "../lib/notify.js";
-import { populateGroup, confirmIfReady, removeMember, expireStaleProposals } from "../lib/groupActions.js";
+import ChatMessage from "../models/ChatMessage.js";
+import User from "../models/User.js";
+import { messageView } from "../lib/chat.js";
+import { istDate } from "../lib/time.js";
+import { populateGroup, finishGroup, confirmIfReady, removeMember, expireStaleProposals } from "../lib/groupActions.js";
 
 const router = express.Router();
 router.use(requireProfile);
@@ -107,6 +111,47 @@ router.post("/:id/decline", async (req, res) => {
         }
         await removeMember(group, req.me._id, { leaving: group.status === "confirmed" });
         res.json({ ok: true });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// GET /api/groups/:id/messages  -> chat history (messages from people I blocked are hidden)
+router.get("/:id/messages", async (req, res) => {
+    try {
+        const group = await loadMyGroup(req, res);
+        if (!group) return;
+        const people = await User.find({ _id: { $in: group.members.map((m) => m.user) } }, "name");
+        const names = new Map(people.map((u) => [String(u._id), u.name]));
+        const blocked = new Set(req.me.blocked.map(String));
+
+        const messages = await ChatMessage.find({ group: group._id }).sort({ createdAt: 1 }).limit(300);
+        res.json({
+            open: group.status === "confirmed",
+            messages: messages
+                .filter((m) => !blocked.has(String(m.sender)))
+                .map((m) => messageView(m, names.get(String(m.sender)))),
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// POST /api/groups/:id/complete
+// Anyone in the group can mark the ride as done once it has started.
+// This closes the chat and opens ratings.
+router.post("/:id/complete", async (req, res) => {
+    try {
+        const group = await loadMyGroup(req, res);
+        if (!group) return;
+        if (group.status !== "confirmed") return res.status(409).json({ error: "Only a confirmed ride can be completed" });
+
+        const driverRequest = await RideRequest.findById(group.driverRequest);
+        if (istDate(driverRequest.date, driverRequest.earliest) > new Date()) {
+            return res.status(409).json({ error: "The ride hasn't started yet" });
+        }
+        await finishGroup(group);
+        res.json(await viewOf(group._id, req.me));
     } catch (err) {
         res.status(400).json({ error: err.message });
     }

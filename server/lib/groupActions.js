@@ -2,6 +2,7 @@
 import RideGroup from "../models/RideGroup.js";
 import RideRequest from "../models/RideRequest.js";
 import { notify } from "./notify.js";
+import { announceChatClosed } from "./chat.js";
 
 export const PROPOSAL_TTL_HOURS = 12;
 
@@ -67,4 +68,14 @@ export async function expireStaleProposals() {
     const cutoff = new Date(Date.now() - PROPOSAL_TTL_HOURS * 3600 * 1000);
     const stale = await RideGroup.find({ status: "proposed", createdAt: { $lt: cutoff } });
     for (const g of stale) await dissolve(g, "A proposal went unanswered and expired.");
+}
+
+// The ride happened: close the chat, mark requests done, ask for ratings.
+export async function finishGroup(group) {
+    group.status = "completed";
+    group.completedAt = new Date();
+    await group.save();
+    await RideRequest.updateMany({ _id: { $in: group.members.map((m) => m.request) } }, { status: "completed" });
+    announceChatClosed(group._id);
+    await notify(group.members.map((m) => m.user), "rate", "How was the ride? Rate your co-riders.", `/groups/${group._id}`);
 }
