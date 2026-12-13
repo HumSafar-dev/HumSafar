@@ -6,6 +6,9 @@ import PageShell, { PageTitle } from "@/components/PageShell";
 import SignInGate from "@/components/SignInGate";
 import MemberRow from "@/components/MemberRow";
 import Chat from "@/components/Chat";
+import SafetyActions from "@/components/SafetyActions";
+import RatingBox from "@/components/RatingBox";
+import SosButton from "@/components/SosButton";
 import Panel from "@/components/ui/Panel";
 import SmallButton from "@/components/ui/SmallButton";
 import Notice from "@/components/ui/Notice";
@@ -82,7 +85,17 @@ function Group() {
 
             <ul className="flex flex-col gap-2.5 mt-4">
               {group.members.map((m) => (
-                <MemberRow key={m.requestId} member={m} />
+                <MemberRow key={m.requestId} member={m}>
+                  {!m.isMe && group.status === "completed" && (
+                    <RatingBox
+                      member={m}
+                      groupId={group.id}
+                      alreadyRated={group.ratedByMe?.includes(m.userId)}
+                      onRated={reload}
+                    />
+                  )}
+                  {!m.isMe && <SafetyActions member={m} groupId={group.id} onBlocked={() => router.push("/my-rides")} />}
+                </MemberRow>
               ))}
             </ul>
 
@@ -121,7 +134,10 @@ function Group() {
 
         <section className="flex flex-col gap-6" style={{ minWidth: 0 }}>
           {["confirmed", "completed"].includes(group.status) ? (
-            <Chat groupId={group.id} open={group.chatOpen} myUserId={profile.id} onClosed={load} />
+            <>
+              {group.status === "confirmed" && <SosButton groupId={group.id} />}
+              <Chat groupId={group.id} open={group.chatOpen} myUserId={profile.id} onClosed={load} />
+            </>
           ) : (
             <Panel>
               <p className="font-bold">The group chat opens as soon as everyone has accepted.</p>

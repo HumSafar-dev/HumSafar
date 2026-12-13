@@ -8,6 +8,8 @@ import { groupView } from "../lib/groupView.js";
 import { notify } from "../lib/notify.js";
 import ChatMessage from "../models/ChatMessage.js";
 import User from "../models/User.js";
+import Rating from "../models/Rating.js";
+import { postMessage } from "../lib/chat.js";
 import { messageView } from "../lib/chat.js";
 import { istDate } from "../lib/time.js";
 import { populateGroup, finishGroup, confirmIfReady, removeMember, expireStaleProposals } from "../lib/groupActions.js";
@@ -27,7 +29,11 @@ async function loadMyGroup(req, res) {
 
 // The group with people and requests filled in, as the API shows it.
 async function viewOf(groupId, me) {
-    return groupView(await populateGroup(RideGroup.findById(groupId)), me);
+    const view = groupView(await populateGroup(RideGroup.findById(groupId)), me);
+    if (view.status === "completed") {
+        view.ratedByMe = (await Rating.find({ group: groupId, from: me._id }).distinct("to")).map(String);
+    }
+    return view;
 }
 
 // POST /api/groups/propose  { requestId }
@@ -152,6 +158,65 @@ router.post("/:id/complete", async (req, res) => {
         }
         await finishGroup(group);
         res.json(await viewOf(group._id, req.me));
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// POST /api/groups/:id/rate { userId, stars, comment? }  (after the ride)
+router.post("/:id/rate", async (req, res) => {
+    try {
+        const group = await loadMyGroup(req, res);
+        if (!group) return;
+        if (group.status !== "completed") return res.status(409).json({ error: "You can rate once the ride is done" });
+
+        const { userId, stars, comment } = req.body;
+        const target = group.members.find((m) => String(m.user) === String(userId));
+        if (!target || String(userId) === String(req.me._id)) {
+            return res.status(400).json({ error: "You can only rate the other people in your group" });
+        }
+        if (!Number.isInteger(stars) || stars < 1 || stars > 5) return res.status(400).json({ error: "Stars must be 1 to 5" });
+
+        const key = { group: group._id, from: req.me._id, to: userId };
+        if (await Rating.exists(key)) return res.status(409).json({ error: "You already rated this person" });
+        try {
+            await Rating.create({ ...key, stars, comment: comment || "" });
+        } catch (err) {
+            if (err.code === 11000) return res.status(409).json({ error: "You already rated this person" });
+            throw err;
+        }
+        // Keep a running average on the person's profile.
+        const rated = await User.findById(userId);
+        rated.ratingAvg = (rated.ratingAvg * rated.ratingCount + stars) / (rated.ratingCount + 1);
+        rated.ratingCount += 1;
+        await rated.save();
+
+        res.status(201).json({ ok: true });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// POST /api/groups/:id/sos { lat, lng }
+// Tells the group (in the chat and by notification) where the sender is.
+router.post("/:id/sos", async (req, res) => {
+    try {
+        const group = await loadMyGroup(req, res);
+        if (!group) return;
+        if (group.status !== "confirmed") return res.status(409).json({ error: "SOS works during a confirmed ride" });
+
+        const { lat, lng } = req.body;
+        if (typeof lat !== "number" || typeof lng !== "number") return res.status(400).json({ error: "Location is needed" });
+
+        const link = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
+        await postMessage(group, req.me, `SOS from ${req.me.name}. My location: ${link}`, "sos");
+        await notify(
+            group.members.filter((m) => String(m.user) !== String(req.me._id)).map((m) => m.user),
+            "sos",
+            `${req.me.name} pressed SOS in your ride group.`,
+            `/groups/${group._id}`
+        );
+        res.json({ ok: true });
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
