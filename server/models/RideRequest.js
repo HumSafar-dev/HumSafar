@@ -30,9 +30,11 @@ const rideRequestSchema = new mongoose.Schema(
         earliest: { type: String, required: true },
         latest: { type: String, required: true },
         distanceKm: { type: Number, default: 0 },
+        // Requests this one must not be matched with again (someone declined)
+        excluded: [{ type: mongoose.Schema.Types.ObjectId, ref: "RideRequest" }],
         status: {
             type: String,
-            enum: ["open", "matched", "cancelled", "completed"],
+            enum: ["open", "proposed", "matched", "cancelled", "completed"],
             default: "open",
         },
     },

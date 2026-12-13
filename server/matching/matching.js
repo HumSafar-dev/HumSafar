@@ -7,7 +7,8 @@
 //   seats, sameGenderOnly, detourOk,
 //   src: { lat, lng }, dst: { lat, lng },
 //   date: "YYYY-MM-DD", earliest: minutes since midnight, latest: minutes,
-//   excluded: [ids of requests this one must not be matched with]
+//   excluded: [ids of requests this one must not be matched with],
+//   blockedUsers: [ids of users this requester has blocked]
 // }
 
 export const TIME_TOLERANCE_MIN = 30;
@@ -54,6 +55,7 @@ export function isCompatible(a, b) {
     if (a.date !== b.date) return false;
     if (a.mode !== b.mode) return false;
     if (a.excluded?.includes(b.id) || b.excluded?.includes(a.id)) return false;
+    if (a.blockedUsers?.includes(b.userId) || b.blockedUsers?.includes(a.userId)) return false;
     if (!genderOk(a, b)) return false;
     if (!timeOk(a, b)) return false;
 

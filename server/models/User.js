@@ -17,6 +17,10 @@ const userSchema = new mongoose.Schema(
             default: "unverified",
         },
         isAdmin: { type: Boolean, default: false },
+        ratingAvg: { type: Number, default: 0 },
+        ratingCount: { type: Number, default: 0 },
+        // People I have blocked: never matched, never chatted with
+        blocked: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     },
     { timestamps: true }
 )

@@ -1,8 +1,22 @@
 import express from 'express';
 import User from "../models/User.js";
 import RideRequest from "../models/RideRequest.js";
+import { hhmmToMinutes, todayIST } from "../lib/time.js";
 
 const router = express.Router();
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function validateRide(b) {
+    if (!HHMM.test(b.earliest || "") || !HHMM.test(b.latest || "")) return "Times must look like 09:30";
+    if (hhmmToMinutes(b.latest) < hhmmToMinutes(b.earliest)) return "Latest time can't be before earliest time";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || "")) return "Date must look like 2026-03-02";
+    if (b.date < todayIST()) return "That date has already passed";
+    for (const p of [b.src, b.dst]) {
+        if (!p || typeof p.lat !== "number" || typeof p.lng !== "number") return "Pickup and drop-off need coordinates";
+    }
+    return null;
+}
 
 // Create a ride request
 router.post("/", async (req, res) => {
@@ -17,11 +31,14 @@ router.post("/", async (req, res) => {
             role, mode, seats, sameGenderOnly, detourOk, src, dst, date, earliest, latest, distanceKm, 
         } = req.body;
 
+        const problem = validateRide(req.body);
+        if (problem) return res.status(400).json({ error: problem });
+
         const ride = await RideRequest.create({
             user: me._id,
             role, mode,
             seats: role === "offering" ? seats || 1 : 0,
-            sameGenderOnly, detourOk,
+            sameGenderOnly: !!sameGenderOnly, detourOk: !!detourOk,
             src: { 
                 label: src?.label, 
                 location: { type: "Point", coordinates: [src?.lng, src?.lat] },

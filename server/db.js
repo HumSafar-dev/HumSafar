@@ -6,7 +6,8 @@ export async function connectDB(uri) {
     }
 
     try {
-        await mongoose.connect(uri);
+        // MONGODB_DB lets tests use a throwaway database on the same cluster
+        await mongoose.connect(uri, process.env.MONGODB_DB ? { dbName: process.env.MONGODB_DB } : {});
         console.log("MongoDB connected:", mongoose.connection.name);
     } catch (error) {
         console.error("MongoDB connection failed:", error.message);

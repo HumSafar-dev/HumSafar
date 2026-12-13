@@ -85,6 +85,12 @@ test("excluded requests are not re-matched", () => {
     assert.equal(isCompatible(d, j), false);
 });
 
+test("blocked users are never matched, from either side", () => {
+    const d = driver({ userId: "d" });
+    assert.equal(isCompatible(d, req({ userId: "j", blockedUsers: ["d"] })), false);
+    assert.equal(isCompatible(driver({ userId: "d", blockedUsers: ["j"] }), req({ userId: "j" })), false);
+});
+
 test("capacity: two_wheeler 1, others 3, bounded by seats", () => {
     assert.equal(capacityOf(driver({ mode: "two_wheeler", seats: 3 })), 1);
     assert.equal(capacityOf(driver({ mode: "cab", seats: 3 })), 3);
