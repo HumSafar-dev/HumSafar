@@ -4,7 +4,7 @@ import StickerBadge from "@/components/brutal/StickerBadge";
 import StickerTag from "@/components/brutal/StickerTag";
 import EyebrowBadge from "@/components/brutal/EyebrowBadge";
 import BrutalButton from "@/components/brutal/BrutalButton";
-import StatCard from "@/components/brutal/StatCard";
+import LiveStats from "@/components/LiveStats";
 import ChatMockup from "@/components/brutal/ChatMockup";
 import AvatarChip from "@/components/brutal/AvatarChip";
 
@@ -13,11 +13,6 @@ export const metadata = {
   description:
     "HumSafar matches nearby students heading the same way at the same time, so you can share a ride and split the fare.",
 };
-
-// TODO: wire to a real Firestore aggregation once a config is supplied (see
-// lib/firestoreRequests.js). Values stay null (skeleton "connecting" state)
-// until then.
-const STATS = { activeRequests: null, matchedGroups: null, savedRupees: null };
 
 export default function LandingPage() {
   return (
@@ -135,30 +130,7 @@ export default function LandingPage() {
             padding: "8px 8px 20px",
           }}
         >
-          <StatCard
-            label="active requests"
-            value={STATS.activeRequests}
-            color="blue"
-            rotate={-4}
-            barColor="yellow"
-            index={0}
-          />
-          <StatCard
-            label="matched groups"
-            value={STATS.matchedGroups}
-            color="yellow"
-            rotate={3}
-            barColor="blue"
-            index={1}
-          />
-          <StatCard
-            label="estimated ₹ saved"
-            value={STATS.savedRupees}
-            color="pink"
-            rotate={-6}
-            barColor="black"
-            index={2}
-          />
+          <LiveStats />
         </section>
 
         <p

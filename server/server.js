@@ -11,6 +11,7 @@ import safetyRoutes from "./routes/safety.js";
 import verificationRoutes from "./routes/verification.js";
 import adminRoutes from "./routes/admin.js";
 import usualRoutes from "./routes/usual.js";
+import statsRoutes from "./routes/stats.js";
 import notificationRoutes from "./routes/notifications.js";
 import { startMaintenance } from "./jobs/maintenance.js";
 import { createServer } from "http";
@@ -31,6 +32,7 @@ app.use((req, res, next) => {
     next();
 });
 app.use(express.json({ limit: "3mb" })); // 3 MB: ID photos arrive as base64
+app.use("/api/stats", statsRoutes); // public: no sign-in needed
 app.use("/api/rides", requireAuth, rideRoutes);
 app.use("/api/users", requireAuth, userRoutes);
 app.use("/api/matches", requireAuth, matchRoutes);
