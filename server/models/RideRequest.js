@@ -1,0 +1,46 @@
+import mongoose from "mongoose";
+
+const pointSchema = new mongoose.Schema(
+    {
+        label: { type: String, required: true, trim: true },
+        location: {
+            type: { type: String, enum: ["Point"], default: "Point" },
+            // GeoJSON order is [longitude, latitude]
+            coordinates: { type: [Number], required: true },
+        },
+    },
+    { _id: false }
+);
+
+const rideRequestSchema = new mongoose.Schema(
+    {
+        user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+        role: { type: String, enum: ["offering", "joining"], required: true },
+        mode: {
+            type: String,
+            enum: ["Walk", "two_wheeler", "shared auto", "cab"],
+            required: true,
+        },
+        seats: { type: Number, min: 0, max: 6, default: 0 },
+        sameGenderOnly: { type: Boolean, default: false },
+        detourOk: { type: Boolean, required: false },
+        src: { type: pointSchema, required: true },
+        dst: { type: pointSchema, required: true },
+        date: { type: String, required: true },
+        earliest: { type: String, required: true },
+        latest: { type: String, required: true },
+        distanceKm: { type: Number, default: 0 },
+        status: {
+            type: String,
+            enum: ["open", "matched", "cancelled", "completed"],
+            default: "open",
+        },
+    },
+    { timestamps: true }
+);
+
+// Lets MongoDB search by distance on the pickup point
+rideRequestSchema.index({ "src.location": "2dsphere" });
+rideRequestSchema.index({ date: 1, status: 1 });
+
+export default mongoose.model("RideRequest", rideRequestSchema);
