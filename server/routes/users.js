@@ -1,26 +1,33 @@
 import express from "express";
 import User from "../models/User.js";
+import { userView } from "../lib/userView.js";
 
 const router = express.Router();
+
+// Only these fields can be changed by the user.
+function pickEditable(body) {
+  const updates = {};
+  for (const key of ["name", "gender", "college", "upiId"]) {
+    if (body[key] !== undefined) updates[key] = body[key];
+  }
+  return updates;
+}
 
 // Create the user on first login, or update them if they already exist
 router.post("/me", async (req, res) => {
   try {
-    const { name, gender, college } = req.body;
-
+    const updates = pickEditable(req.body);
     const user = await User.findOneAndUpdate(
       { firebaseUid: req.user.uid },
       {
         firebaseUid: req.user.uid,
         email: req.user.email,
-        name: name || req.user.name || "Student",
-        ...(gender !== undefined && { gender }),
-        ...(college !== undefined && { college }),
+        ...updates,
+        name: updates.name || req.user.name || "Student",
       },
       { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
     );
-
-    res.status(201).json(user);
+    res.status(201).json(userView(user));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -31,28 +38,21 @@ router.get("/me", async (req, res) => {
   try {
     const user = await User.findOne({ firebaseUid: req.user.uid });
     if (!user) return res.status(404).json({ error: "User not found" });
-    res.json(user);
+    res.json(userView(user));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// Update my profile (only these three fields can be changed)
+// Update my profile
 router.patch("/me", async (req, res) => {
   try {
-    const { name, gender, college } = req.body;
-    const updates = {};
-    if (name !== undefined) updates.name = name;
-    if (gender !== undefined) updates.gender = gender;
-    if (college !== undefined) updates.college = college;
-
-    const user = await User.findOneAndUpdate(
-      { firebaseUid: req.user.uid },
-      updates,
-      { new: true, runValidators: true }
-    );
+    const user = await User.findOneAndUpdate({ firebaseUid: req.user.uid }, pickEditable(req.body), {
+      new: true,
+      runValidators: true,
+    });
     if (!user) return res.status(404).json({ error: "User not found" });
-    res.json(user);
+    res.json(userView(user));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

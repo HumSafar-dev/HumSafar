@@ -17,32 +17,24 @@ function pinIcon(color) {
   });
 }
 
-const OFFERING_ICON = pinIcon("#FF3EA5"); // pink — offering a ride
-const JOINING_ICON = pinIcon("#3D5AFE"); // blue — looking to join
+const OFFERING_ICON = pinIcon("#FF3EA5"); // pink: offering a ride
+const JOINING_ICON = pinIcon("#3D5AFE"); // blue: looking to join
 
-export default function MapView({ requests }) {
+// pins: [{ id, lat, lng, role, title, subtitle }]
+export default function MapView({ pins }) {
+  const center = pins.length ? [pins[0].lat, pins[0].lng] : DEFAULT_CENTER;
   return (
-    <MapContainer
-      center={DEFAULT_CENTER}
-      zoom={13}
-      scrollWheelZoom
-      className="h-full w-full"
-    >
+    <MapContainer center={center} zoom={13} scrollWheelZoom className="h-full w-full">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {requests.map((r) => (
-        <Marker
-          key={r.id}
-          position={[r.source.lat, r.source.lng]}
-          icon={r.role === "offering" ? OFFERING_ICON : JOINING_ICON}
-        >
+      {pins.map((p) => (
+        <Marker key={p.id} position={[p.lat, p.lng]} icon={p.role === "offering" ? OFFERING_ICON : JOINING_ICON}>
           <Popup>
-            <strong>{r.name}</strong>
+            <strong>{p.title}</strong>
             <br />
-            {r.role === "offering" ? "Offering a ride" : "Looking to join"} ·{" "}
-            {r.mode}
+            {p.subtitle}
           </Popup>
         </Marker>
       ))}

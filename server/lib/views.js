@@ -42,6 +42,7 @@ export function memberView(request, { exact, viewerId }) {
         ratingCount: user.ratingCount || 0,
         role: request.role,
         mode: request.mode,
+        date: request.date,
         earliest: request.earliest,
         latest: request.latest,
         distanceKm: request.distanceKm,

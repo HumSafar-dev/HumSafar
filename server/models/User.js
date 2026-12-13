@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema(
             default: "other",
         },
         college: { type: String, trim: true, default: "" },
+        // Where riders can send their share of the fare. Only shown to confirmed group members.
+        upiId: { type: String, trim: true, default: "" },
         verificationStatus: {
             type: String,
             enum: ["unverified", "pending", "verified"],

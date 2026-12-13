@@ -19,16 +19,14 @@ export default function AddressAutocomplete({
   const [query, setQuery] = useState(value?.label || "");
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
+  const shown = query.trim().length >= 3 ? suggestions : [];
   const [loading, setLoading] = useState(false);
   const debounceRef = useRef(null);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (!query || query.trim().length < 3) {
-      setSuggestions([]);
-      return;
-    }
+    if (!query || query.trim().length < 3) return;
 
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
@@ -69,7 +67,7 @@ export default function AddressAutocomplete({
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         className="border-[3px] border-ink bg-paper px-[13px] py-3 font-bold text-base outline-none"
       />
-      {open && (loading || suggestions.length > 0) && (
+      {open && (loading || shown.length > 0) && (
         <ul
           className="absolute top-full mt-1.5 z-10 w-full max-h-56 overflow-y-auto bg-paper border-[3px] border-ink font-bold text-sm"
           style={{ boxShadow: "5px 5px 0 #000000" }}
@@ -80,7 +78,7 @@ export default function AddressAutocomplete({
             </li>
           )}
           {!loading &&
-            suggestions.map((s, i) => (
+            shown.map((s, i) => (
               <li
                 key={`${s.lat}-${s.lng}-${i}`}
                 onMouseDown={() => handlePick(s)}
