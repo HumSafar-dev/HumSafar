@@ -4,6 +4,7 @@ import PageShell, { PageTitle } from "@/components/PageShell";
 import SignInGate from "@/components/SignInGate";
 import ProfileForm from "@/components/ProfileForm";
 import Panel from "@/components/ui/Panel";
+import VerificationPanel from "@/components/VerificationPanel";
 
 export default function ProfilePage() {
   return (
@@ -14,6 +15,7 @@ export default function ProfilePage() {
           <Panel>
             <ProfileForm />
           </Panel>
+          <VerificationPanel />
         </div>
       </SignInGate>
     </PageShell>

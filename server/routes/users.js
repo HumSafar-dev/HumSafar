@@ -1,6 +1,7 @@
 import express from "express";
 import User from "../models/User.js";
 import { userView } from "../lib/userView.js";
+import { isCollegeEmail } from "../lib/verification.js";
 
 const router = express.Router();
 
@@ -27,6 +28,11 @@ router.post("/me", async (req, res) => {
       },
       { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
     );
+    // A Google account on a college domain is verified straight away.
+    if (user.verificationStatus !== "verified" && req.user.emailVerified && isCollegeEmail(user.email)) {
+      user.verificationStatus = "verified";
+      await user.save();
+    }
     res.status(201).json(userView(user));
   } catch (err) {
     res.status(400).json({ error: err.message });

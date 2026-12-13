@@ -8,6 +8,8 @@ import rideRoutes from "./routes/rides.js";
 import matchRoutes from "./routes/matches.js";
 import groupRoutes from "./routes/groups.js";
 import safetyRoutes from "./routes/safety.js";
+import verificationRoutes from "./routes/verification.js";
+import adminRoutes from "./routes/admin.js";
 import { createServer } from "http";
 import { attachSocket } from "./socket.js";
 
@@ -25,12 +27,14 @@ app.use((req, res, next) => {
     if (req.method === "OPTIONS") return res.sendStatus(204);
     next();
 });
-app.use(express.json());
+app.use(express.json({ limit: "3mb" })); // 3 MB: ID photos arrive as base64
 app.use("/api/rides", requireAuth, rideRoutes);
 app.use("/api/users", requireAuth, userRoutes);
 app.use("/api/matches", requireAuth, matchRoutes);
 app.use("/api/groups", requireAuth, groupRoutes);
 app.use("/api/safety", requireAuth, safetyRoutes);
+app.use("/api/verification", requireAuth, verificationRoutes);
+app.use("/api/admin", requireAuth, adminRoutes);
 
 app.get("/api/health", (req, res) => {
     res.json({
