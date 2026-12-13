@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# geocoding cache for scripts/importColleges.js
+server/scripts/.geocode-cache.json

@@ -89,8 +89,14 @@ adds block lists, and calls the engine.
 - Admins handle pending colleges on `/admin`: approve, merge into another
   college (moves people over, deletes the duplicate) or reject (clears it from
   profiles). People get an in-app notification.
-- `server/scripts/seedColleges.js` is a one-time import from the Overpass API:
-  it previews by default, `--insert` writes, and it skips what exists.
+- `server/scripts/importColleges.js` (`npm run import:colleges`) fills the list
+  from `server/scripts/gujarat-colleges*.csv` (name, city, category). Each row is
+  located with Nominatim (1 request a second, results cached in
+  `scripts/.geocode-cache.json`); if the name isn't found the city centre is used
+  and the row is flagged approximate; if the city isn't found the row is skipped.
+  It previews by default, `--insert` writes (as approved, `addedByUid: "import"`),
+  and it skips names that already exist. The category isn't stored.
+  `seedColleges.js` (Overpass) is the older way to fill the list.
 - Like names, a person's college is shown to others only once a group is
   confirmed.
 
@@ -119,7 +125,7 @@ server/models/        Mongoose models
 server/lib/           views (what the API may show), privacy, fare, chat rules, ...
 server/matching/      the pure matching engine and its tests
 server/jobs/          background chores
-server/scripts/       one-off scripts (seedColleges.js)
+server/scripts/       one-off scripts (importColleges.js, seedColleges.js)
 ```
 
 ## Environment variables
