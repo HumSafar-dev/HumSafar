@@ -12,9 +12,7 @@ export async function collegeUpdate(body, uid) {
     if (body.collegeId === undefined) return {};
     if (!body.collegeId) return { collegeRef: null, college: "" };
     const college = mongoose.isValidObjectId(body.collegeId) && (await College.findById(body.collegeId));
-    const me = college && college.status === "pending" ? await User.findOne({ firebaseUid: uid }, "_id") : null;
-    const mine = me && String(college.addedBy) === String(me._id);
-    if (!college || (college.status !== "approved" && !mine)) {
+    if (!college || (college.status !== "approved" && college.addedByUid !== uid)) {
         throw new Error("That college isn't available");
     }
     return { collegeRef: college._id, college: college.name };
@@ -34,4 +32,10 @@ export async function linkLegacyColleges() {
     }
     if (ops.length) await User.bulkWrite(ops);
     return ops.length;
+}
+
+// The person who suggested a college, as a User (they may have no profile yet).
+export async function suggestedBy(college) {
+    if (college.addedBy) return User.findById(college.addedBy, "name email");
+    return college.addedByUid ? User.findOne({ firebaseUid: college.addedByUid }, "name email") : null;
 }

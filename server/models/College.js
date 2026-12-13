@@ -13,6 +13,10 @@ const collegeSchema = new mongoose.Schema(
         },
         // Seeded colleges and ones an admin has checked are "approved".
         status: { type: String, enum: ["approved", "pending"], default: "pending", index: true },
+        // Who suggested it. People can add a college while setting up their profile, before
+        // they have a User record, so the Firebase uid is what we match on; addedBy is
+        // filled in when they already have a profile.
+        addedByUid: { type: String, index: true },
         addedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     },
     { timestamps: { createdAt: true, updatedAt: false } }

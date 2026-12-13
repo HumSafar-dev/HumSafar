@@ -19,6 +19,7 @@ cp .env.example .env        # fill in MONGODB_URI; add firebase-service-account.
 npm install
 npm run dev                 # http://localhost:4000
 npm test                    # matching engine and helper tests
+npm run seed:colleges       # preview the Gujarat college import; add -- --insert to write it
 
 # Web app (in a second terminal, from the repo root)
 cp .env.example .env.local

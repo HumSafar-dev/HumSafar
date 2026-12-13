@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import BrutalInput from "./brutal/BrutalInput";
+import CollegePicker from "./CollegePicker";
 import BrutalSelect from "./brutal/BrutalSelect";
 import BrutalButton from "./brutal/BrutalButton";
 import Notice from "./ui/Notice";
@@ -12,7 +13,7 @@ export default function ProfileForm({ submitLabel = "Save profile" }) {
   const { user, profile, saveProfile } = useAuth();
   const [name, setName] = useState(profile?.name || user?.displayName || "");
   const [gender, setGender] = useState(profile?.gender || "female");
-  const [college, setCollege] = useState(profile?.college || "");
+  const [college, setCollege] = useState(profile?.college || null);
   const [upiId, setUpiId] = useState(profile?.upiId || "");
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -24,7 +25,7 @@ export default function ProfileForm({ submitLabel = "Save profile" }) {
     setSaved(false);
     setSaving(true);
     try {
-      await saveProfile({ name: name.trim(), gender, college: college.trim(), upiId: upiId.trim() });
+      await saveProfile({ name: name.trim(), gender, collegeId: college?.id || null, upiId: upiId.trim() });
       setSaved(true);
     } catch (err) {
       setError(err.message);
@@ -41,12 +42,10 @@ export default function ProfileForm({ submitLabel = "Save profile" }) {
         <option value="male">Male</option>
         <option value="other">Other</option>
       </BrutalSelect>
-      <BrutalInput
-        label="College"
-        placeholder="e.g. LJ Institute of Engineering"
-        value={college}
-        onChange={(e) => setCollege(e.target.value)}
-      />
+      <CollegePicker value={college} onChange={setCollege} />
+      {!college && profile?.collegeText && (
+        <p className="font-mono text-xs uppercase">you wrote &quot;{profile.collegeText}&quot; before. pick it from the list above.</p>
+      )}
       <BrutalInput
         label="UPI ID (optional, to receive your share of the fare)"
         placeholder="name@bank"

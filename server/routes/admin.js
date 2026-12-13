@@ -6,7 +6,7 @@ import { requireProfile } from "../middleware/profile.js";
 import { isAdminUser } from "../lib/userView.js";
 import { notify } from "../lib/notify.js";
 import College from "../models/College.js";
-import { collegeView, linkLegacyColleges } from "../lib/collegeDb.js";
+import { collegeView, linkLegacyColleges, suggestedBy } from "../lib/collegeDb.js";
 
 const router = express.Router();
 router.use(requireProfile, (req, res, next) => {
@@ -58,18 +58,21 @@ async function pendingCollege(req, res) {
 // GET /api/admin/colleges?status=pending (or approved)
 router.get("/colleges", async (req, res) => {
     const status = req.query.status === "approved" ? "approved" : "pending";
-    const colleges = await College.find({ status }).sort({ createdAt: 1 }).limit(200).populate("addedBy", "name email");
+    const colleges = await College.find({ status }).sort({ createdAt: 1 }).limit(200);
     const counts = await User.aggregate([{ $match: { collegeRef: { $in: colleges.map((c) => c._id) } } }, { $group: { _id: "$collegeRef", n: { $sum: 1 } } }]);
     const people = new Map(counts.map((c) => [String(c._id), c.n]));
-    res.json(
-        colleges.map((c) => ({
+    const out = [];
+    for (const c of colleges) {
+        const by = await suggestedBy(c);
+        out.push({
             ...collegeView(c),
             lat: c.location.coordinates[1],
             lng: c.location.coordinates[0],
-            addedBy: c.addedBy ? { name: c.addedBy.name, email: c.addedBy.email } : null,
+            addedBy: by ? { name: by.name, email: by.email } : null,
             people: people.get(String(c._id)) || 0,
-        }))
-    );
+        });
+    }
+    res.json(out);
 });
 
 // POST /api/admin/colleges/:id/approve
@@ -79,7 +82,8 @@ router.post("/colleges/:id/approve", async (req, res) => {
     college.status = "approved";
     await college.save();
     await linkLegacyColleges();
-    if (college.addedBy) await notify(college.addedBy, "college", `${college.name} was added to the college list.`, "/profile");
+    const by = await suggestedBy(college);
+    if (by) await notify(by._id, "college", `${college.name} was added to the college list.`, "/profile");
     res.json({ ok: true });
 });
 
@@ -93,7 +97,8 @@ router.post("/colleges/:id/merge", async (req, res) => {
     const people = await User.find({ collegeRef: from._id }, "_id");
     await User.updateMany({ collegeRef: from._id }, { collegeRef: into._id, college: into.name });
     await College.deleteOne({ _id: from._id });
-    const told = new Set([...people.map((p) => String(p._id)), ...(from.addedBy ? [String(from.addedBy)] : [])]);
+    const by = await suggestedBy(from);
+    const told = new Set([...people.map((p) => String(p._id)), ...(by ? [String(by._id)] : [])]);
     await notify([...told], "college", `${from.name} is already listed as ${into.name}. We've switched you to it.`, "/profile");
     res.json({ ok: true, moved: people.length });
 });
@@ -105,7 +110,8 @@ router.post("/colleges/:id/reject", async (req, res) => {
     const people = await User.find({ collegeRef: college._id }, "_id");
     await User.updateMany({ collegeRef: college._id }, { collegeRef: null, college: "" });
     await College.deleteOne({ _id: college._id });
-    const told = new Set([...people.map((p) => String(p._id)), ...(college.addedBy ? [String(college.addedBy)] : [])]);
+    const by = await suggestedBy(college);
+    const told = new Set([...people.map((p) => String(p._id)), ...(by ? [String(by._id)] : [])]);
     await notify([...told], "college", `We couldn't add "${college.name}". Please pick your college again.`, "/profile");
     res.json({ ok: true });
 });

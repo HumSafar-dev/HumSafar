@@ -1,11 +1,11 @@
 import express from "express";
 import College from "../models/College.js";
-import { requireProfile } from "../middleware/profile.js";
+import User from "../models/User.js";
 import { normalizeName, findDuplicate, NEARBY_KM } from "../lib/college.js";
 import { collegeView } from "../lib/collegeDb.js";
 
 const router = express.Router();
-router.use(requireProfile);
+// Works before a profile exists: people pick a college while setting one up.
 
 const NEW_PER_DAY = 5;
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -19,7 +19,7 @@ router.get("/", async (req, res) => {
         : {};
     const found = await College.find({
         ...match,
-        $and: [{ $or: [{ status: "approved" }, { status: "pending", addedBy: req.me._id }] }],
+        $and: [{ $or: [{ status: "approved" }, { status: "pending", addedByUid: req.user.uid }] }],
     })
         .sort({ normalizedName: 1 })
         .limit(60);
@@ -55,11 +55,11 @@ router.post("/", async (req, res) => {
         );
         if (dup) return res.json({ ...collegeView(near.find((c) => String(c._id) === String(dup.id))), existing: true });
 
-        const today = await College.countDocuments({ addedBy: req.me._id, createdAt: { $gte: new Date(Date.now() - 24 * 3600 * 1000) } });
+        const today = await College.countDocuments({ addedByUid: req.user.uid, createdAt: { $gte: new Date(Date.now() - 24 * 3600 * 1000) } });
         if (today >= NEW_PER_DAY) return res.status(429).json({ error: `You can add ${NEW_PER_DAY} new colleges a day. Try again tomorrow.` });
 
         try {
-            const college = await College.create({ name, city, location: { type: "Point", coordinates: [lng, lat] }, status: "pending", addedBy: req.me._id });
+            const college = await College.create({ name, city, location: { type: "Point", coordinates: [lng, lat] }, status: "pending", addedByUid: req.user.uid, addedBy: (await User.findOne({ firebaseUid: req.user.uid }, "_id"))?._id });
             res.status(201).json(collegeView(college));
         } catch (err) {
             if (err.code !== 11000) throw err;

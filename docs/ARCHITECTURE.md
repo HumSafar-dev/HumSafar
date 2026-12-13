@@ -24,6 +24,7 @@ on when `NODE_ENV=production`.
 ## The core loop
 
 1. **Profile**: name, gender, college, optional UPI id (`POST /api/users/me`).
+   The college is picked from a list (see "Colleges" below), not typed.
 2. **Verification**: a Google account on a college domain (`.edu`, `.edu.in`,
    `.ac.in`, or `VERIFIED_EMAIL_DOMAINS`) is verified at once. Otherwise the
    person uploads an ID photo (stored in MongoDB), and an admin approves it on
@@ -69,6 +70,30 @@ adds block lists, and calls the engine.
 - Blocking someone hides their chat messages from you, stops matches in both
   directions, and removes you from any shared upcoming ride.
 
+## Colleges
+
+- `College` (`server/models/College.js`) is either `approved` (imported from
+  OpenStreetMap, or checked by an admin) or `pending` (suggested by a person).
+  `normalizedName` (lowercase, no punctuation) is unique, so two spellings of
+  one college can't both exist. `User.collegeRef` points at it. The old
+  free-text `User.college` stays and mirrors the chosen name.
+- `GET /api/colleges?q=` searches approved colleges plus your own pending one.
+  `POST /api/colleges` adds a pending college, or returns the existing one when
+  the name matches or a very similar name is within 300 m
+  (`lib/college.js`, tested). Five new colleges per person per day.
+  It works before a profile exists, so first-time setup can use it; who added
+  a college is matched by Firebase uid.
+- The web picker (`components/CollegePicker.js`) searches as you type. "My
+  college isn't listed" uses the same Nominatim search as addresses, then asks
+  to confirm before adding.
+- Admins handle pending colleges on `/admin`: approve, merge into another
+  college (moves people over, deletes the duplicate) or reject (clears it from
+  profiles). People get an in-app notification.
+- `server/scripts/seedColleges.js` is a one-time import from the Overpass API:
+  it previews by default, `--insert` writes, and it skips what exists.
+- Like names, a person's college is shown to others only once a group is
+  confirmed.
+
 ## Money
 
 `lib/fare.js`: fare = road distance x a per-km rate for the mode (cab 18,
@@ -94,6 +119,7 @@ server/models/        Mongoose models
 server/lib/           views (what the API may show), privacy, fare, chat rules, ...
 server/matching/      the pure matching engine and its tests
 server/jobs/          background chores
+server/scripts/       one-off scripts (seedColleges.js)
 ```
 
 ## Environment variables
