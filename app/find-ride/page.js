@@ -11,6 +11,7 @@ import MarqueeStrip from "@/components/brutal/MarqueeStrip";
 import StickerTag from "@/components/brutal/StickerTag";
 import MapFrame from "@/components/brutal/MapFrame";
 import MemberRow from "@/components/MemberRow";
+import FareBox from "@/components/FareBox";
 import Panel from "@/components/ui/Panel";
 import SmallButton from "@/components/ui/SmallButton";
 import Notice from "@/components/ui/Notice";
@@ -199,6 +200,7 @@ function MatchCard({ match, verified, onChanged }) {
           ))}
         </ul>
       )}
+      {group && <FareBox fare={group.fare} />}
       {state === "waiting" && (
         <p className="font-bold text-sm mt-3">You&apos;re offering a ride. We&apos;ll show riders here as soon as someone matches.</p>
       )}

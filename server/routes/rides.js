@@ -12,6 +12,7 @@ function validateRide(b) {
     if (hhmmToMinutes(b.latest) < hhmmToMinutes(b.earliest)) return "Latest time can't be before earliest time";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || "")) return "Date must look like 2026-03-02";
     if (b.date < todayIST()) return "That date has already passed";
+    if (!(Number.isFinite(b.distanceKm) && b.distanceKm >= 0 && b.distanceKm <= 300)) return "Distance looks wrong";
     for (const p of [b.src, b.dst]) {
         if (!p || typeof p.lat !== "number" || typeof p.lng !== "number") return "Pickup and drop-off need coordinates";
     }

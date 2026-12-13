@@ -222,4 +222,41 @@ router.post("/:id/sos", async (req, res) => {
     }
 });
 
+// POST /api/groups/:id/pay  -> "I paid my share" (riders only)
+router.post("/:id/pay", async (req, res) => {
+    try {
+        const group = await loadMyGroup(req, res);
+        if (!group) return;
+        if (!["confirmed", "completed"].includes(group.status)) return res.status(409).json({ error: "Nothing to pay yet" });
+        const mine = group.members.find((m) => String(m.user) === String(req.me._id));
+        if (String(mine.request) === String(group.driverRequest)) return res.status(400).json({ error: "You're the driver. You get paid." });
+        if (mine.payment === "unpaid") {
+            mine.payment = "marked";
+            await group.save();
+            const driver = group.members.find((m) => String(m.request) === String(group.driverRequest));
+            await notify(driver.user, "payment", `${req.me.name.split(" ")[0]} says they paid their share.`, `/groups/${group._id}`);
+        }
+        res.json(await viewOf(group._id, req.me));
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// POST /api/groups/:id/confirm-payment { userId }  -> driver got the money
+router.post("/:id/confirm-payment", async (req, res) => {
+    try {
+        const group = await loadMyGroup(req, res);
+        if (!group) return;
+        const me = group.members.find((m) => String(m.user) === String(req.me._id));
+        if (String(me.request) !== String(group.driverRequest)) return res.status(403).json({ error: "Only the driver can confirm" });
+        const rider = group.members.find((m) => String(m.user) === String(req.body.userId));
+        if (!rider || rider === me) return res.status(404).json({ error: "Rider not found" });
+        rider.payment = "confirmed";
+        await group.save();
+        res.json(await viewOf(group._id, req.me));
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
 export default router;

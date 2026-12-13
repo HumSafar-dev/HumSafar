@@ -21,7 +21,8 @@ export default function MemberRow({ member, children }) {
           </Chip>
         )}
         {member.status && <Chip color={member.status === "accepted" ? "yellow" : "paper"}>{member.status}</Chip>}
-        {member.paid && <Chip color="yellow">paid</Chip>}
+        {member.payment === "marked" && <Chip>says paid</Chip>}
+        {member.payment === "confirmed" && <Chip color="yellow">paid</Chip>}
       </div>
       <p className="font-mono text-[11px] uppercase tracking-[0.04em] mt-2 leading-[1.5]">
         {member.earliest}–{member.latest} · {MODE_LABELS[member.mode]}

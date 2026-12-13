@@ -18,14 +18,11 @@ function pickEditable(body) {
 router.post("/me", async (req, res) => {
   try {
     const updates = pickEditable(req.body);
+    // A name is only filled in from the Google account the first time.
+    const fallbackName = updates.name ? {} : { $setOnInsert: { name: req.user.name || "Student" } };
     const user = await User.findOneAndUpdate(
       { firebaseUid: req.user.uid },
-      {
-        firebaseUid: req.user.uid,
-        email: req.user.email,
-        ...updates,
-        name: updates.name || req.user.name || "Student",
-      },
+      { $set: { email: req.user.email, ...updates }, ...fallbackName },
       { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
     );
     // A Google account on a college domain is verified straight away.

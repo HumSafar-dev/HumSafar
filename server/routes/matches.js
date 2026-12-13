@@ -3,6 +3,7 @@ import RideRequest from "../models/RideRequest.js";
 import { requireProfile } from "../middleware/profile.js";
 import { loadMatches } from "../lib/matchPool.js";
 import { memberView } from "../lib/views.js";
+import { groupFare } from "../lib/fare.js";
 
 const router = express.Router();
 
@@ -26,17 +27,15 @@ router.get("/", requireProfile, async (req, res) => {
             else if (waiting.some((w) => w.id === id)) state = "waiting";
             else if (!unmatched.some((u) => u.id === id)) state = "unavailable"; // e.g. date in the past
 
+            const members = group
+                ? [group.driver, ...group.joiners].map((m) =>
+                      memberView(byId.get(m.id), { exact: m.id === id, viewerId: me._id })
+                  )
+                : null;
             return {
                 request,
                 state,
-                group: group
-                    ? {
-                          driverRequestId: group.driver.id,
-                          members: [group.driver, ...group.joiners].map((m) =>
-                              memberView(byId.get(m.id), { exact: m.id === id, viewerId: me._id })
-                          ),
-                      }
-                    : null,
+                group: group ? { driverRequestId: group.driver.id, members, fare: groupFare(members) } : null,
             };
         });
 

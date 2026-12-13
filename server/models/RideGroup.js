@@ -8,8 +8,8 @@ const memberSchema = new mongoose.Schema(
         user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
         request: { type: mongoose.Schema.Types.ObjectId, ref: "RideRequest", required: true },
         status: { type: String, enum: ["pending", "accepted"], default: "pending" },
-        // Settle-up: has this rider paid their share?
-        paid: { type: Boolean, default: false },
+        // Settle-up: the rider says they paid, then the driver confirms.
+        payment: { type: String, enum: ["unpaid", "marked", "confirmed"], default: "unpaid" },
     },
     { _id: false }
 );

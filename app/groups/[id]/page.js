@@ -9,6 +9,8 @@ import Chat from "@/components/Chat";
 import SafetyActions from "@/components/SafetyActions";
 import RatingBox from "@/components/RatingBox";
 import SosButton from "@/components/SosButton";
+import FareBox from "@/components/FareBox";
+import SettlePanel from "@/components/SettlePanel";
 import Panel from "@/components/ui/Panel";
 import SmallButton from "@/components/ui/SmallButton";
 import Notice from "@/components/ui/Notice";
@@ -99,6 +101,8 @@ function Group() {
               ))}
             </ul>
 
+            <FareBox fare={group.fare} />
+
             <div className="flex flex-wrap gap-3 mt-5">
               {group.status === "proposed" && mine.status === "pending" && (
                 <SmallButton color="pink" disabled={busy || profile.verificationStatus !== "verified"} onClick={() => act("accept")}>
@@ -133,6 +137,7 @@ function Group() {
         </section>
 
         <section className="flex flex-col gap-6" style={{ minWidth: 0 }}>
+          {["confirmed", "completed"].includes(group.status) && <SettlePanel group={group} onChange={reload} />}
           {["confirmed", "completed"].includes(group.status) ? (
             <>
               {group.status === "confirmed" && <SosButton groupId={group.id} />}
