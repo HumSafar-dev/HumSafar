@@ -18,7 +18,7 @@ const rideRequestSchema = new mongoose.Schema(
         role: { type: String, enum: ["offering", "joining"], required: true },
         mode: {
             type: String,
-            enum: ["Walk", "two_wheeler", "shared auto", "cab"],
+            enum: ["walk", "two_wheeler", "shared_auto", "cab"],
             required: true,
         },
         seats: { type: Number, min: 0, max: 6, default: 0 },
