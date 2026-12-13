@@ -30,6 +30,10 @@ const rideRequestSchema = new mongoose.Schema(
         earliest: { type: String, required: true },
         latest: { type: String, required: true },
         distanceKm: { type: Number, default: 0 },
+        // Set when a usual (recurring) ride posted this request
+        usualRide: { type: mongoose.Schema.Types.ObjectId, ref: "UsualRide" },
+        // True once we told the person a possible group exists
+        matchNotified: { type: Boolean, default: false },
         // Requests this one must not be matched with again (someone declined)
         excluded: [{ type: mongoose.Schema.Types.ObjectId, ref: "RideRequest" }],
         status: {
@@ -44,5 +48,7 @@ const rideRequestSchema = new mongoose.Schema(
 // Lets MongoDB search by distance on the pickup point
 rideRequestSchema.index({ "src.location": "2dsphere" });
 rideRequestSchema.index({ date: 1, status: 1 });
+// A usual ride posts at most one request per day
+rideRequestSchema.index({ usualRide: 1, date: 1 }, { unique: true, partialFilterExpression: { usualRide: { $exists: true } } });
 
 export default mongoose.model("RideRequest", rideRequestSchema);

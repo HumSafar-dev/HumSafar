@@ -10,6 +10,9 @@ import groupRoutes from "./routes/groups.js";
 import safetyRoutes from "./routes/safety.js";
 import verificationRoutes from "./routes/verification.js";
 import adminRoutes from "./routes/admin.js";
+import usualRoutes from "./routes/usual.js";
+import notificationRoutes from "./routes/notifications.js";
+import { startMaintenance } from "./jobs/maintenance.js";
 import { createServer } from "http";
 import { attachSocket } from "./socket.js";
 
@@ -35,6 +38,8 @@ app.use("/api/groups", requireAuth, groupRoutes);
 app.use("/api/safety", requireAuth, safetyRoutes);
 app.use("/api/verification", requireAuth, verificationRoutes);
 app.use("/api/admin", requireAuth, adminRoutes);
+app.use("/api/usual", requireAuth, usualRoutes);
+app.use("/api/notifications", requireAuth, notificationRoutes);
 
 app.get("/api/health", (req, res) => {
     res.json({
@@ -50,6 +55,7 @@ async function start() {
     attachSocket(httpServer, CORS_ORIGIN);
     httpServer.listen(PORT, () => {
         console.log(`API running on http://localhost:${PORT}`);
+        startMaintenance();
     });
 }
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import TopBar from "@/components/brutal/TopBar";
 import { useAuth } from "@/lib/AuthContext";
+import { useApiData } from "@/lib/useApiData";
 
 const LINKS = [
   { href: "/find-ride", label: "find a ride" },
@@ -13,6 +14,9 @@ const LINKS = [
 // Top bar + navigation shared by every signed-in page.
 export default function PageShell({ center = "ahmedabad", children }) {
   const { profile } = useAuth();
+  // Unread count for the "my rides" link; only asked for once signed in with a profile.
+  const { data: notes } = useApiData(profile ? "/notifications" : null, { refreshMs: 30000 });
+  const unread = notes?.unread || 0;
   const links = profile?.isAdmin ? [...LINKS, { href: "/admin", label: "admin" }] : LINKS;
 
   return (
@@ -25,6 +29,9 @@ export default function PageShell({ center = "ahmedabad", children }) {
         {links.map((l) => (
           <Link key={l.href} href={l.href} className="underline">
             {l.label}
+            {l.href === "/my-rides" && unread > 0 && (
+              <span className="ml-1.5 bg-pink border-2 border-ink px-1.5 text-xs no-underline inline-block">{unread}</span>
+            )}
           </Link>
         ))}
       </nav>

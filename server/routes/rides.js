@@ -1,6 +1,7 @@
 import express from 'express';
 import User from "../models/User.js";
 import RideRequest from "../models/RideRequest.js";
+import UsualRide from "../models/UsualRide.js";
 import { hhmmToMinutes, todayIST } from "../lib/time.js";
 
 const router = express.Router();
@@ -35,8 +36,23 @@ router.post("/", async (req, res) => {
         const problem = validateRide(req.body);
         if (problem) return res.status(400).json({ error: problem });
 
+        const point = (p) => ({ label: p?.label, location: { type: "Point", coordinates: [p?.lng, p?.lat] } });
+
+        // "Repeat on these days": remember it as a usual ride; a job posts the future days.
+        let usualRide;
+        const days = Array.isArray(req.body.repeatDays) ? req.body.repeatDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
+        if (days.length) {
+            usualRide = await UsualRide.create({
+                user: me._id, role, mode, seats: role === "offering" ? seats || 1 : 0,
+                sameGenderOnly: !!sameGenderOnly, detourOk: !!detourOk,
+                src: point(src), dst: point(dst),
+                earliest, latest, distanceKm, days: [...new Set(days)],
+            });
+        }
+
         const ride = await RideRequest.create({
             user: me._id,
+            usualRide: usualRide?._id,
             role, mode,
             seats: role === "offering" ? seats || 1 : 0,
             sameGenderOnly: !!sameGenderOnly, detourOk: !!detourOk,

@@ -10,6 +10,16 @@ import BrutalButton from "./brutal/BrutalButton";
 import Notice from "./ui/Notice";
 import { MODES, tomorrow } from "@/lib/constants";
 
+const DAYS = [
+  [1, "Mon"],
+  [2, "Tue"],
+  [3, "Wed"],
+  [4, "Thu"],
+  [5, "Fri"],
+  [6, "Sat"],
+  [0, "Sun"],
+];
+
 const initialState = {
   role: "joining",
   mode: "cab",
@@ -19,10 +29,11 @@ const initialState = {
   earliest: "",
   latest: "",
   seats: 1,
+  repeatDays: [],
 };
 
 // Collects a ride request. Calls onSubmit with the shape the API expects:
-// { role, mode, seats, sameGenderOnly, detourOk, src, dst, date, earliest, latest }
+// { role, mode, seats, sameGenderOnly, detourOk, src, dst, date, earliest, latest, repeatDays }
 export default function RequestForm({ onSubmit, onFieldsChange }) {
   const [fields, setFields] = useState(initialState);
   const [src, setSrc] = useState(null);
@@ -60,6 +71,7 @@ export default function RequestForm({ onSubmit, onFieldsChange }) {
         date: fields.date,
         earliest: fields.earliest,
         latest: fields.latest,
+        repeatDays: fields.repeatDays,
       });
       setFields((f) => ({ ...initialState, mode: f.mode, role: f.role }));
       setSrc(null);
@@ -69,6 +81,10 @@ export default function RequestForm({ onSubmit, onFieldsChange }) {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function toggleDay(day) {
+    update("repeatDays", fields.repeatDays.includes(day) ? fields.repeatDays.filter((d) => d !== day) : [...fields.repeatDays, day]);
   }
 
   const askSeats = fields.role === "offering" && fields.mode !== "walk";
@@ -141,6 +157,25 @@ export default function RequestForm({ onSubmit, onFieldsChange }) {
           className="w-[140px]"
         />
       )}
+
+      <div className="flex flex-col gap-[9px]">
+        <label className="font-accent text-sm tracking-[0.06em] uppercase">Usual ride? Repeat on</label>
+        <div className="flex flex-wrap gap-2">
+          {DAYS.map(([day, label]) => (
+            <button
+              key={day}
+              type="button"
+              onClick={() => toggleDay(day)}
+              className={`border-[3px] border-ink px-3 py-2 font-bold text-sm cursor-pointer ${fields.repeatDays.includes(day) ? "bg-yellow" : "bg-paper"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {fields.repeatDays.length > 0 && (
+          <p className="font-mono text-[11px] uppercase">we&apos;ll post this request for you each of those days, and tell you when a match appears.</p>
+        )}
+      </div>
 
       <Notice>{error}</Notice>
 
