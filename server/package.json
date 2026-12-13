@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
-    "test": "node --test matching/"
+    "test": "node --test matching/matching.test.js"
   },
   "keywords": [],
   "author": "",
