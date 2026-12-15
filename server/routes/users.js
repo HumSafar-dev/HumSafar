@@ -29,6 +29,7 @@ router.post("/me", async (req, res) => {
     // A Google account on a college domain is verified straight away.
     if (user.verificationStatus !== "verified" && req.user.emailVerified && isCollegeEmail(user.email)) {
       user.verificationStatus = "verified";
+      user.verificationNote = "";
       await user.save();
     }
     res.status(201).json(userView(user));

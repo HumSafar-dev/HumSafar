@@ -17,9 +17,13 @@ const userSchema = new mongoose.Schema(
         upiId: { type: String, trim: true, default: "" },
         verificationStatus: {
             type: String,
-            enum: ["unverified", "pending", "verified"],
+            // unverified: nothing uploaded yet. pending: photo waiting for an admin.
+            // rejected: an admin said no (see verificationNote). verified: can post and join rides.
+            enum: ["unverified", "pending", "verified", "rejected"],
             default: "unverified",
         },
+        // The admin's reason, shown to the person when their ID photo is rejected.
+        verificationNote: { type: String, trim: true, default: "" },
         ratingAvg: { type: Number, default: 0 },
         ratingCount: { type: Number, default: 0 },
         // People I have blocked: never matched, never chatted with

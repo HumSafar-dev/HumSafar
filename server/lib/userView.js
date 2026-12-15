@@ -16,6 +16,7 @@ export function userView(user) {
         collegeText: user.college,
         upiId: user.upiId,
         verificationStatus: user.verificationStatus,
+        verificationNote: user.verificationStatus === "rejected" ? user.verificationNote : "",
         isAdmin: isAdminUser(user),
         ratingAvg: user.ratingCount ? +user.ratingAvg.toFixed(1) : null,
         ratingCount: user.ratingCount,

@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import { whyBlocked } from "../lib/verification.js";
 
 // Loads the signed-in user's profile into req.me (needs requireAuth first).
 export async function requireProfile(req, res, next) {
@@ -12,10 +13,10 @@ export async function requireProfile(req, res, next) {
     }
 }
 
-// For actions that put you in touch with other people.
+// For actions that put you in touch with other people: posting a request,
+// proposing or joining a group. Browsing stays open to everyone.
 export function requireVerified(req, res, next) {
-    if (req.me.verificationStatus !== "verified") {
-        return res.status(403).json({ error: "Verify your student status first" });
-    }
+    const why = whyBlocked(req.me);
+    if (why) return res.status(403).json({ error: why, code: "not_verified", verificationStatus: req.me.verificationStatus });
     next();
 }
