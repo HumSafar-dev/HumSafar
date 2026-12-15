@@ -25,11 +25,26 @@ on when `NODE_ENV=production`.
 
 1. **Profile**: name, gender, college, optional UPI id (`POST /api/users/me`).
    The college is picked from a list (see "Colleges" below), not typed.
-2. **Verification**: a Google account on a college domain (`.edu`, `.edu.in`,
-   `.ac.in`, or `VERIFIED_EMAIL_DOMAINS`) is verified at once. Otherwise the
-   person uploads an ID photo (stored in MongoDB), and an admin approves it on
-   `/admin`. The photo is deleted after the decision. Only verified people can
-   propose or accept groups.
+2. **Verification** (`lib/verification.js`, `middleware/profile.js`): a Google
+   account on a college domain (`.edu`, `.edu.in`, `.ac.in`, or
+   `VERIFIED_EMAIL_DOMAINS`) is verified at once. Everyone else uploads a photo of
+   their college ID and waits for an admin. States: `unverified` (nothing sent),
+   `pending`, `verified`, `rejected` (with the admin's reason in
+   `verificationNote`; they can upload again). **Until verified, a person can
+   browse but not post a request, propose or accept a group.** The server enforces
+   it (`requireVerified`, 403 with `code: "not_verified"`); the web app shows a
+   banner with a link to the upload box on the profile page, and asks for the photo
+   right after first-time profile setup.
+   - The photo: the browser shrinks it to about 150-250 KB (and drops hidden data
+     such as GPS). The server accepts only real JPEG or PNG files (checked by their
+     first bytes) of at most 600 KB. Node can't re-compress images without an extra
+     package, so that cap is the protection. It is stored in MongoDB (`IdPhoto`)
+     and deleted once an admin decides. It has no public link: only its owner
+     (`GET /api/verification/id-photo`) and admins can read it, always with a
+     sign-in token, never cached. On the 512 MB Atlas free tier that is about
+     2,000 to 3,000 waiting photos in 500 MB, and they are removed after review.
+   - Review: `/admin` lists waiting photos oldest first. Approve, or reject with a
+     reason (required). The person gets an in-app notification either way.
 3. **Request**: a person posts a ride request (offering or joining, mode, date,
    time window, pickup and drop-off). Road distance comes from OSRM in the
    browser. A request can repeat weekly (a "usual ride").
@@ -57,6 +72,15 @@ offer). A driver nobody matches is `waiting`. `matching.test.js` has the tests
 
 `lib/matchPool.js` is the thin layer that loads open requests from MongoDB,
 adds block lists, and calls the engine.
+
+## Admins
+
+Only the emails in `ADMIN_EMAILS` are admins. An empty or missing list means
+nobody is. Every `/api/admin` route sits behind one gate
+(`middleware/admin.js`: `requireAdmin`), which also needs the sign-in email to be
+verified; tests check that no admin route is registered outside it. On the web,
+the admin link is only shown to admins, and `/admin` shows a plain "not allowed"
+page to everyone else without requesting any admin data.
 
 ## Privacy
 

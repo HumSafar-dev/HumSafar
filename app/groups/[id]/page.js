@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { VERIFY_LINK } from "@/lib/verification";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PageShell, { PageTitle } from "@/components/PageShell";
@@ -128,7 +130,9 @@ function Group() {
               )}
             </div>
             {profile.verificationStatus !== "verified" && group.status === "proposed" && (
-              <p className="font-mono text-[11px] uppercase mt-3">verify your student status on the profile page to accept.</p>
+              <p className="font-mono text-[11px] uppercase mt-3">
+                verify your ID on the <Link href={VERIFY_LINK} className="underline">profile page</Link> to accept.
+              </p>
             )}
             <div className="mt-2">
               <Notice>{error}</Notice>

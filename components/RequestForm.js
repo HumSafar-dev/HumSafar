@@ -34,7 +34,7 @@ const initialState = {
 
 // Collects a ride request. Calls onSubmit with the shape the API expects:
 // { role, mode, seats, sameGenderOnly, detourOk, src, dst, date, earliest, latest, repeatDays }
-export default function RequestForm({ onSubmit, onFieldsChange }) {
+export default function RequestForm({ onSubmit, onFieldsChange, blockedReason }) {
   const [fields, setFields] = useState(initialState);
   const [src, setSrc] = useState(null);
   const [dst, setDst] = useState(null);
@@ -179,9 +179,10 @@ export default function RequestForm({ onSubmit, onFieldsChange }) {
 
       <Notice>{error}</Notice>
 
-      <BrutalButton type="submit" size="submit" fullWidth disabled={submitting}>
+      <BrutalButton type="submit" size="submit" fullWidth disabled={submitting || !!blockedReason}>
         {submitting ? "Submitting…" : "Submit request"}
       </BrutalButton>
+      {blockedReason && <p className="font-mono text-xs uppercase tracking-[0.05em]">{blockedReason}</p>}
     </form>
   );
 }

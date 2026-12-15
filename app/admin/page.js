@@ -162,20 +162,33 @@ function MergeSearch({ onPick }) {
   );
 }
 
+const QUICK_REASONS = ["photo is blurry", "can't read the ID", "not a college ID", "name doesn't match your profile"];
+
+function timeAgo(iso) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins} min ago`;
+  if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
+  return `${Math.round(mins / 1440)} days ago`;
+}
+
+// The review queue: oldest first. Rejecting needs a reason, which the person sees.
 function Verifications() {
   const { data, error, reload } = useApiData("/admin/verifications");
 
   if (!data) return <Notice kind="info">{error || "loading…"}</Notice>;
-  if (data.length === 0) return <p className="font-mono text-xs uppercase">nobody is waiting for ID approval.</p>;
-
   return (
     <section>
-      <h2 className="font-accent text-xl uppercase mb-3">student IDs ({data.length})</h2>
-      <div className="flex flex-col gap-6">
-        {data.map((p) => (
-          <Pending key={p.userId} person={p} onDone={reload} />
-        ))}
-      </div>
+      <h2 className="font-accent text-xl uppercase mb-1">student ID photos waiting ({data.length})</h2>
+      <p className="font-mono text-xs uppercase mb-4">oldest first. the person is told the result here in the app.</p>
+      {data.length === 0 ? (
+        <p className="font-mono text-xs uppercase border-[3px] border-dashed border-ink p-6 text-center">nobody is waiting. all caught up.</p>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {data.map((p) => (
+            <Pending key={p.userId} person={p} onDone={reload} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -183,6 +196,9 @@ function Verifications() {
 function Pending({ person, onDone }) {
   const [photoUrl, setPhotoUrl] = useState(null);
   const [error, setError] = useState(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
 
   // The photo needs the admin's token, so fetch it as a blob.
   useEffect(() => {
@@ -201,33 +217,78 @@ function Pending({ person, onDone }) {
     };
   }, [person.userId]);
 
-  async function decide(action) {
+  async function decide(action, body) {
+    setBusy(true);
+    setError(null);
     try {
-      await api(`/admin/verifications/${person.userId}/${action}`, { method: "POST" });
+      await api(`/admin/verifications/${person.userId}/${action}`, { method: "POST", body });
       onDone();
     } catch (err) {
       setError(err.message);
+      setBusy(false);
     }
   }
+
+  const reasonOk = reason.trim().length >= 3;
 
   return (
     <Panel>
       <p className="font-bold text-lg">{person.name}</p>
-      <p className="font-mono text-xs uppercase mt-1">
-        {person.email} · {person.college || "no college given"}
+      <p className="font-mono text-xs uppercase mt-1 leading-[1.6]">
+        {person.email}
+        <br />
+        {person.college || "no college given"} · sent {timeAgo(person.sentAt)}
       </p>
       {photoUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photoUrl} alt={`ID of ${person.name}`} className="border-4 border-ink mt-4 max-h-[320px]" />
+        <img src={photoUrl} alt={`ID photo of ${person.name}`} className="border-4 border-ink mt-4 max-h-[420px] max-w-full" />
       )}
-      <div className="flex gap-3 mt-4">
-        <SmallButton color="pink" onClick={() => decide("approve")}>
-          Approve
-        </SmallButton>
-        <SmallButton color="paper" onClick={() => decide("reject")}>
-          Reject
-        </SmallButton>
-      </div>
+
+      {!rejecting ? (
+        <div className="flex gap-3 mt-4 flex-wrap">
+          <SmallButton color="pink" onClick={() => decide("approve")} disabled={busy}>
+            Approve
+          </SmallButton>
+          <SmallButton color="paper" onClick={() => setRejecting(true)} disabled={busy}>
+            Reject…
+          </SmallButton>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-col gap-3">
+          <label className="font-accent text-sm uppercase tracking-[0.06em]" htmlFor={`reason-${person.userId}`}>
+            Why? (the person sees this)
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_REASONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setReason(r)}
+                className="border-2 border-ink bg-paper font-mono text-[11px] uppercase px-2 py-1 cursor-pointer hover:bg-yellow"
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <input
+            id={`reason-${person.userId}`}
+            value={reason}
+            maxLength={200}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="e.g. photo is blurry, please retake it"
+            className="border-[3px] border-ink bg-paper px-3 py-2 font-bold text-base outline-none"
+          />
+          <div className="flex gap-3 items-center flex-wrap">
+            <SmallButton color="pink" onClick={() => decide("reject", { reason })} disabled={busy || !reasonOk}>
+              Send rejection
+            </SmallButton>
+            <SmallButton color="paper" onClick={() => setRejecting(false)} disabled={busy}>
+              Back
+            </SmallButton>
+            {!reasonOk && <span className="font-mono text-xs uppercase">write a reason first</span>}
+          </div>
+        </div>
+      )}
       <div className="mt-2">
         <Notice>{error}</Notice>
       </div>

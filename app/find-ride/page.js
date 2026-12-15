@@ -1,5 +1,6 @@
 "use client";
 
+import { VERIFY_LINK } from "@/lib/verification";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -113,7 +114,11 @@ function FindRide() {
         </div>
 
         <Panel style={{ boxShadow: "10px 10px 0 #000000" }}>
-          <RequestForm onSubmit={handleSubmit} onFieldsChange={setLiveFields} />
+          <RequestForm
+            onSubmit={handleSubmit}
+            onFieldsChange={setLiveFields}
+            blockedReason={profile.verificationStatus !== "verified" ? "verify your ID to post a request" : null}
+          />
         </Panel>
 
         <MarqueeStrip text="matches • matches • matches • matches • matches" size={15} tracking="0.14em" />
@@ -216,7 +221,7 @@ function MatchCard({ match, verified, onChanged }) {
         </SmallButton>
         {group && !verified && (
           <span className="font-mono text-[11px] uppercase">
-            verify your student status on the <Link href="/profile" className="underline">profile page</Link> to propose
+            verify your ID on the <Link href={VERIFY_LINK} className="underline">profile page</Link> to propose
           </span>
         )}
       </div>

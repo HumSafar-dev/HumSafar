@@ -9,7 +9,7 @@ import BrutalButton from "./brutal/BrutalButton";
 import Notice from "./ui/Notice";
 
 // Used for first-time setup and for editing the profile later.
-export default function ProfileForm({ submitLabel = "Save profile" }) {
+export default function ProfileForm({ submitLabel = "Save profile", onSaved }) {
   const { user, profile, saveProfile } = useAuth();
   const [name, setName] = useState(profile?.name || user?.displayName || "");
   const [gender, setGender] = useState(profile?.gender || "female");
@@ -27,6 +27,7 @@ export default function ProfileForm({ submitLabel = "Save profile" }) {
     try {
       await saveProfile({ name: name.trim(), gender, collegeId: college?.id || null, upiId: upiId.trim() });
       setSaved(true);
+      onSaved?.();
     } catch (err) {
       setError(err.message);
     } finally {
