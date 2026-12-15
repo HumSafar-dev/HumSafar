@@ -20,4 +20,10 @@ router.post("/read", async (req, res) => {
     res.json({ ok: true });
 });
 
+// DELETE /api/notifications -> clear all of mine (never anyone else's)
+router.delete("/", async (req, res) => {
+    const result = await Notification.deleteMany({ user: req.me._id });
+    res.json({ ok: true, cleared: result.deletedCount });
+});
+
 export default router;

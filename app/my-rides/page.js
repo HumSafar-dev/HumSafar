@@ -11,6 +11,7 @@ import Notice from "@/components/ui/Notice";
 import { api } from "@/lib/api";
 import { useApiData } from "@/lib/useApiData";
 import { MODE_LABELS, formatDate } from "@/lib/constants";
+import { formatIST } from "@/lib/dates";
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dayNames = (days) => [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DAY_LABELS[d]).join(" ");
@@ -34,6 +35,7 @@ function MyRides() {
   const notesData = useApiData("/notifications");
   const usualData = useApiData("/usual");
   const [actionError, setError] = useState(null);
+  const [showAllNotes, setShowAllNotes] = useState(false);
   const error = actionError || groupsData.error || requestsData.error;
 
   // Opening this page counts as reading the notifications (the badge was already fetched).
@@ -47,6 +49,15 @@ function MyRides() {
     try {
       await api(`/usual/${id}`, { method: "DELETE" });
       usualData.reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function clearNotes() {
+    try {
+      await api("/notifications", { method: "DELETE" });
+      notesData.reload();
     } catch (err) {
       setError(err.message);
     }
@@ -68,16 +79,28 @@ function MyRides() {
       <Notice>{error}</Notice>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-accent text-2xl uppercase">notifications</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-accent text-2xl uppercase">notifications</h2>
+          {notes?.items.length > 0 && (
+            <SmallButton color="paper" onClick={clearNotes}>
+              Clear all
+            </SmallButton>
+          )}
+        </div>
         {notes?.items.length === 0 && <p className="font-mono text-xs uppercase">nothing yet.</p>}
-        {notes?.items.slice(0, 8).map((n) => (
+        {notes?.items.slice(0, showAllNotes ? 50 : 8).map((n) => (
           <Link key={n._id} href={n.link || "/my-rides"}>
             <Panel color={n.read ? "paper" : "yellow"} className="!p-3">
               <p className="font-bold text-sm">{n.text}</p>
-              <p className="font-mono text-[10px] uppercase mt-1">{new Date(n.createdAt).toLocaleString("en-IN")}</p>
+              <p className="font-mono text-[10px] uppercase mt-1">{formatIST(n.createdAt)}</p>
             </Panel>
           </Link>
         ))}
+        {notes?.items.length > 8 && !showAllNotes && (
+          <SmallButton color="paper" className="self-start" onClick={() => setShowAllNotes(true)}>
+            Show all {notes.items.length}
+          </SmallButton>
+        )}
       </section>
 
       <section className="flex flex-col gap-4">

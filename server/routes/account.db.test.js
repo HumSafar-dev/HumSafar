@@ -27,6 +27,8 @@ function setup() {
         app.use(express.json());
         app.use("/api/users", requireAuth, (await import("./users.js")).default);
         app.use("/api/groups", requireAuth, (await import("./groups.js")).default);
+        app.use("/api/safety", requireAuth, (await import("./safety.js")).default);
+        app.use("/api/notifications", requireAuth, (await import("./notifications.js")).default);
         await new Promise((ok) => (server = app.listen(0, ok)));
         base = `http://localhost:${server.address().port}`;
     })();
@@ -162,4 +164,37 @@ test("deleting an account removes the person's data and keeps other people's rid
 
     // signing in again with the same account starts from nothing
     assert.equal((await call(me.who, "GET", "/api/users/me")).status, 404);
+});
+
+test("clearing notifications removes mine only", opts, async () => {
+    await setup();
+    const [a, b] = [await person("Clear A"), await person("Clear B")];
+    await M.Notification.create([{ user: a.id, type: "x", text: "one" }, { user: a.id, type: "x", text: "two" }, { user: b.id, type: "x", text: "keep" }]);
+    let r = await call(a.who, "GET", "/api/notifications");
+    assert.equal(r.body.items.length, 2);
+    r = await call(a.who, "DELETE", "/api/notifications");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.cleared, 2);
+    assert.equal((await call(a.who, "GET", "/api/notifications")).body.items.length, 0);
+    assert.equal(await M.Notification.countDocuments({ user: b.id }), 1);
+    assert.equal((await call(null, "DELETE", "/api/notifications")).status, 401);
+});
+
+test("blocks can be listed and undone", opts, async () => {
+    await setup();
+    const [a, b] = [await person("Blocker"), await person("Blocked One")];
+    assert.deepEqual((await call(a.who, "GET", "/api/safety/blocked")).body, []);
+    assert.equal((await call(a.who, "POST", "/api/safety/block", { userId: String(b.id) })).status, 200);
+    let list = (await call(a.who, "GET", "/api/safety/blocked")).body;
+    assert.deepEqual(list.map((x) => x.name), ["Blocked One"]);
+
+    assert.equal((await call(a.who, "DELETE", `/api/safety/block/${b.id}`)).status, 200);
+    assert.deepEqual((await call(a.who, "GET", "/api/safety/blocked")).body, []);
+    assert.equal((await M.User.findById(a.id)).blocked.length, 0);
+
+    // somebody else's block list is theirs alone
+    await call(b.who, "POST", "/api/safety/block", { userId: String(a.id) });
+    await call(a.who, "DELETE", `/api/safety/block/${b.id}`);
+    assert.equal((await call(b.who, "GET", "/api/safety/blocked")).body.length, 1);
+    assert.equal((await call(null, "GET", "/api/safety/blocked")).status, 401);
 });
