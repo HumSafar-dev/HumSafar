@@ -1,5 +1,7 @@
 # What HumSafar still lacks (audit)
 
+**Status after Phase 2:** items 1 to 7, 10, 14 to 22 and 26 are built (see the end of this file). The rest are left for you to choose.
+
 Written by reading the whole repo (web, server, docs, `render.yaml`, tests).
 "Dependency / paid" says whether the fix needs a new package or a paid service.
 Items marked **(P1)** are built in Phase 1 (suspension and report rules),
@@ -75,3 +77,29 @@ Items marked **(P1)** are built in Phase 1 (suspension and report rules),
 **Tests, lint, docs**
 - Server tests 76 (+1 opt-in end-to-end test, `npm run test:db`), root tests 7, lint clean, build clean.
 - Docs: `ARCHITECTURE.md`, `DEPLOY.md`, `README.md` are current except the hosting line noted above.
+
+## Status after Phase 2
+
+**Built in Phase 1:** #1 suspension (admin button, automatic at 5 different reporters in 30 days, ends by itself), the
+report-visibility rules, the thank-you to reporters.
+
+**Built in Phase 2 (small, no dependency, no paid service):**
+#2 delete my account and data, #3 privacy policy, terms and sign-up consent, #4 rate limits, #5 see and undo blocks,
+#6 JSON errors and crash guards, #7 admin audit trail, #10 clear and show all notifications, #14 security headers (API and web),
+#15 body size limits, #16 field length limits, #17 indexes, #18 list caps, #19 404 and error pages and page titles,
+#20 "server is waking up" notice, #21 labelled inputs and focus outline, #22 request log, #26 stale hosting line.
+
+**Not built, for you to choose (ranked):**
+
+| # | Item | Effort | Needs |
+|---|------|--------|-------|
+| 9 | Reach people outside the app (email for proposals, suspensions, SOS) | medium | Resend free tier (API key, your approval) or a web-push package |
+| 8 | Emergency contact and "I'm safe" check-in | medium | an SMS service for real texts (paid or limited); a `tel:` or WhatsApp share link needs nothing |
+| 12 | No-show handling (mark a no-show, warn the group, count it) | medium | nothing |
+| 11 | Edit a ride request (not just cancel) | medium | nothing |
+| 13 | Rating abuse (only rate people you shared a confirmed ride with, limit mutual 5-star pairs) | medium | nothing |
+| 24 | Error monitoring | medium | Sentry (free tier, a package and an account) |
+| 25 | Screen tests and CI | medium | a browser test runner (package) |
+| 23 | Backups of the free Atlas database | small, by you | none: run `mongodump` now and then, or pay for a plan |
+| - | A Content-Security-Policy for the web app | medium | nothing, but needs careful testing with Google sign-in, map tiles and fonts |
+| - | Keep the free server awake | small, by you | an outside pinger such as UptimeRobot's free plan, pointed at `/health` |
