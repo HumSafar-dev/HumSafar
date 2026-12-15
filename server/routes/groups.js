@@ -2,7 +2,7 @@ import express from "express";
 import mongoose from "mongoose";
 import RideGroup from "../models/RideGroup.js";
 import RideRequest from "../models/RideRequest.js";
-import { requireProfile, requireVerified } from "../middleware/profile.js";
+import { requireNotSuspended, requireProfile, requireVerified } from "../middleware/profile.js";
 import { loadMatches } from "../lib/matchPool.js";
 import { groupView } from "../lib/groupView.js";
 import { notify } from "../lib/notify.js";
@@ -39,7 +39,7 @@ async function viewOf(groupId, me) {
 // POST /api/groups/propose  { requestId }
 // Turns the match found for one of my requests into a proposal. Everyone else
 // in the group gets a notification and must accept.
-router.post("/propose", requireVerified, async (req, res) => {
+router.post("/propose", requireVerified, requireNotSuspended, async (req, res) => {
     try {
         await expireStaleProposals();
         const requestId = String(req.body.requestId);
@@ -92,7 +92,7 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-router.post("/:id/accept", requireVerified, async (req, res) => {
+router.post("/:id/accept", requireVerified, requireNotSuspended, async (req, res) => {
     try {
         const group = await loadMyGroup(req, res);
         if (!group) return;

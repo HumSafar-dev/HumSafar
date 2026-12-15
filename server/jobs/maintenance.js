@@ -9,6 +9,7 @@ import UsualRide from "../models/UsualRide.js";
 import { loadMatches } from "../lib/matchPool.js";
 import { expireStaleProposals, finishGroup } from "../lib/groupActions.js";
 import { notify } from "../lib/notify.js";
+import User from "../models/User.js";
 import { addDays, istDate, todayIST, weekdayOf } from "../lib/time.js";
 
 const AUTO_COMPLETE_AFTER_HOURS = 6;
@@ -17,9 +18,11 @@ const AUTO_COMPLETE_AFTER_HOURS = 6;
 export async function postUsualRides(now = new Date()) {
     const today = todayIST(now);
     const templates = await UsualRide.find({ active: true });
+    const suspended = new Set((await User.find({ suspendedUntil: { $gt: now } }, "_id")).map((u) => String(u._id)));
     let posted = 0;
 
     for (const t of templates) {
+        if (suspended.has(String(t.user))) continue; // nothing is posted while suspended
         for (const date of [today, addDays(today, 1)]) {
             if (!t.days.includes(weekdayOf(date))) continue;
             if (istDate(date, t.latest) < now) continue; // too late for today

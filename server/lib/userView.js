@@ -1,5 +1,6 @@
 import { collegeView } from "./collegeDb.js";
 import { isAdminEmail } from "../middleware/admin.js";
+import { activeSuspensionEnd } from "./safetyRules.js";
 
 // A user's own profile, as the API returns it to them.
 // Only ADMIN_EMAILS decides (see middleware/admin.js).
@@ -18,6 +19,7 @@ export function userView(user) {
         verificationStatus: user.verificationStatus,
         verificationNote: user.verificationStatus === "rejected" ? user.verificationNote : "",
         isAdmin: isAdminUser(user),
+        suspendedUntil: activeSuspensionEnd(user), // null unless suspended right now
         ratingAvg: user.ratingCount ? +user.ratingAvg.toFixed(1) : null,
         ratingCount: user.ratingCount,
     };

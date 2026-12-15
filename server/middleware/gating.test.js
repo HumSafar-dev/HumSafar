@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { requireVerified } from "./profile.js";
+import { requireNotSuspended, requireVerified } from "./profile.js";
 import { whyBlocked } from "../lib/verification.js";
 import ridesRouter from "../routes/rides.js";
 import groupsRouter from "../routes/groups.js";
@@ -48,6 +48,26 @@ test("posting a request, proposing and accepting a group are enforced on the ser
     assert.ok(gated(routeOf(ridesRouter, "post", "/")), "POST /api/rides");
     assert.ok(gated(routeOf(groupsRouter, "post", "/propose")), "POST /api/groups/propose");
     assert.ok(gated(routeOf(groupsRouter, "post", "/:id/accept")), "POST /api/groups/:id/accept");
+});
+
+const suspendGated = (route) => route.stack.some((l) => l.handle === requireNotSuspended);
+
+test("posting, proposing and accepting also refuse people who are suspended", () => {
+    assert.ok(suspendGated(routeOf(ridesRouter, "post", "/")), "POST /api/rides");
+    assert.ok(suspendGated(routeOf(groupsRouter, "post", "/propose")), "POST /api/groups/propose");
+    assert.ok(suspendGated(routeOf(groupsRouter, "post", "/:id/accept")), "POST /api/groups/:id/accept");
+});
+
+test("browsing, declining and leaving stay open to suspended people", () => {
+    assert.ok(!suspendGated(routeOf(matchesRouter, "get", "/")));
+    assert.ok(!suspendGated(routeOf(groupsRouter, "get", "/")));
+    assert.ok(!suspendGated(routeOf(ridesRouter, "get", "/mine")));
+    assert.ok(!suspendGated(routeOf(groupsRouter, "post", "/:id/decline")));
+});
+
+test("the admin suspend routes exist", () => {
+    assert.ok(routeOf(adminRouter, "post", "/users/:userId/suspend"));
+    assert.ok(routeOf(adminRouter, "post", "/users/:userId/lift-suspension"));
 });
 
 test("browsing stays open to people who aren't verified yet", () => {

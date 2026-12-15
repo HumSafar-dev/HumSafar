@@ -2,7 +2,7 @@ import express from 'express';
 import User from "../models/User.js";
 import RideRequest from "../models/RideRequest.js";
 import UsualRide from "../models/UsualRide.js";
-import { requireProfile, requireVerified } from "../middleware/profile.js";
+import { requireNotSuspended, requireProfile, requireVerified } from "../middleware/profile.js";
 import { hasEnded, hhmmToMinutes, todayIST } from "../lib/time.js";
 
 const router = express.Router();
@@ -23,7 +23,7 @@ export function validateRide(b, now = new Date()) {
 }
 
 // Create a ride request
-router.post("/", requireProfile, requireVerified, async (req, res) => {
+router.post("/", requireProfile, requireVerified, requireNotSuspended, async (req, res) => {
     try {
         // console.log("BODY:", req.body);
         const me = await User.findOne({ firebaseUid: req.user.uid });

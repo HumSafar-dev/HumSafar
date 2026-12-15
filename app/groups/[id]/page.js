@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { VERIFY_LINK } from "@/lib/verification";
+import { suspendedUntilOf } from "@/lib/suspension";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PageShell, { PageTitle } from "@/components/PageShell";
@@ -107,7 +108,7 @@ function Group() {
 
             <div className="flex flex-wrap gap-3 mt-5">
               {group.status === "proposed" && mine.status === "pending" && (
-                <SmallButton color="pink" disabled={busy || profile.verificationStatus !== "verified"} onClick={() => act("accept")}>
+                <SmallButton color="pink" disabled={busy || profile.verificationStatus !== "verified" || !!suspendedUntilOf(profile)} onClick={() => act("accept")}>
                   Accept
                 </SmallButton>
               )}
@@ -129,7 +130,10 @@ function Group() {
                 </SmallButton>
               )}
             </div>
-            {profile.verificationStatus !== "verified" && group.status === "proposed" && (
+            {suspendedUntilOf(profile) && group.status === "proposed" && (
+              <p className="font-mono text-[11px] uppercase mt-3">you&apos;re suspended, so you can&apos;t accept right now.</p>
+            )}
+            {!suspendedUntilOf(profile) && profile.verificationStatus !== "verified" && group.status === "proposed" && (
               <p className="font-mono text-[11px] uppercase mt-3">
                 verify your ID on the <Link href={VERIFY_LINK} className="underline">profile page</Link> to accept.
               </p>

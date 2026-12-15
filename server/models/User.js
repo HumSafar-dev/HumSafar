@@ -24,6 +24,12 @@ const userSchema = new mongoose.Schema(
         },
         // The admin's reason, shown to the person when their ID photo is rejected.
         verificationNote: { type: String, trim: true, default: "" },
+        // Suspension: until this date the person can browse but not post, propose or join.
+        // Once the date has passed it simply stops counting (see lib/safetyRules.js).
+        suspendedUntil: Date,
+        suspendedAt: Date,
+        suspendedReason: { type: String, default: "" },
+        suspendedBy: { type: String, default: "" }, // an admin's sign-in uid, or "auto"
         ratingAvg: { type: Number, default: 0 },
         ratingCount: { type: Number, default: 0 },
         // People I have blocked: never matched, never chatted with

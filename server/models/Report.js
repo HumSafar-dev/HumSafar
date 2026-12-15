@@ -16,6 +16,7 @@ const reportSchema = new mongoose.Schema(
         status: { type: String, enum: ["open", "reviewed"], default: "open" },
         reviewedAt: Date,
         reviewedBy: { type: String, default: "" }, // the admin's sign-in uid
+        reporterNotified: { type: Boolean, default: false }, // "we looked at your report" is sent once
     },
     { timestamps: true }
 );

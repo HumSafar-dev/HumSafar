@@ -21,6 +21,8 @@ import { api } from "@/lib/api";
 import { useApiData } from "@/lib/useApiData";
 import { getRoadDistanceKm } from "@/lib/geo";
 import { MODE_LABELS, formatDate } from "@/lib/constants";
+import { suspendedUntilOf } from "@/lib/suspension";
+import { formatIST } from "@/lib/dates";
 
 // Leaflet touches `window` on import, so it can only run client-side.
 const MapView = dynamic(() => import("@/components/MapView"), {
@@ -117,7 +119,13 @@ function FindRide() {
           <RequestForm
             onSubmit={handleSubmit}
             onFieldsChange={setLiveFields}
-            blockedReason={profile.verificationStatus !== "verified" ? "verify your ID to post a request" : null}
+            blockedReason={
+              suspendedUntilOf(profile)
+                ? `you're suspended until ${formatIST(suspendedUntilOf(profile))}`
+                : profile.verificationStatus !== "verified"
+                  ? "verify your ID to post a request"
+                  : null
+            }
           />
         </Panel>
 
@@ -132,7 +140,7 @@ function FindRide() {
         )}
         <div className="flex flex-col gap-6">
           {matches.map((m) => (
-            <MatchCard key={m.request._id} match={m} verified={profile.verificationStatus === "verified"} onChanged={reload} />
+            <MatchCard key={m.request._id} match={m} verified={profile.verificationStatus === "verified"} suspended={!!suspendedUntilOf(profile)} onChanged={reload} />
           ))}
         </div>
       </section>
@@ -156,7 +164,7 @@ const STATE_TEXT = {
   unavailable: "not matchable",
 };
 
-function MatchCard({ match, verified, onChanged }) {
+function MatchCard({ match, verified, suspended, onChanged }) {
   const router = useRouter();
   const { request, state, group } = match;
   const [busy, setBusy] = useState(false);
@@ -212,14 +220,15 @@ function MatchCard({ match, verified, onChanged }) {
 
       <div className="flex flex-wrap items-center gap-3 mt-4">
         {group && (
-          <SmallButton color="pink" onClick={propose} disabled={busy || !verified}>
+          <SmallButton color="pink" onClick={propose} disabled={busy || !verified || suspended}>
             Propose this group
           </SmallButton>
         )}
         <SmallButton color="paper" onClick={cancel} disabled={busy}>
           Cancel request
         </SmallButton>
-        {group && !verified && (
+        {group && suspended && <span className="font-mono text-[11px] uppercase">you&apos;re suspended, so you can&apos;t propose right now</span>}
+        {group && !suspended && !verified && (
           <span className="font-mono text-[11px] uppercase">
             verify your ID on the <Link href={VERIFY_LINK} className="underline">profile page</Link> to propose
           </span>

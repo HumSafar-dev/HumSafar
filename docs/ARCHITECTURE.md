@@ -103,28 +103,60 @@ verified; tests check that no admin route is registered outside it. On the web,
 the admin link is only shown to admins, and `/admin` shows a plain "not allowed"
 page to everyone else without requesting any admin data.
 
-### Safety reports
+### Safety reports and suspension
 
 A rider reports someone from the group page (`POST /api/safety/report`). It is
 stored in the `reports` collection: reporter, reported person, optional group,
-reason, details, `status` (`open` or `reviewed`), and `reviewedAt` / `reviewedBy`
-(the admin's sign-in uid) once reviewed.
+reason, details, `status` (`open` or `reviewed`), `reviewedAt` / `reviewedBy`
+(the admin's sign-in uid), and `reporterNotified`. A report with no `status`
+stored (made before the field existed) counts as open everywhere: queries use
+`status != "reviewed"` (`OPEN` in `lib/reports.js`).
+
+The rules live in one file, `server/lib/safetyRules.js`, as named constants and
+pure functions (`AUTO_SUSPEND_REPORTERS = 5`, `AUTO_SUSPEND_WINDOW_DAYS = 30`,
+`SUSPENSION_DAYS = 7`, `IMMEDIATE_REASONS`, `REPORTERS_TO_SHOW_OTHER_REASONS = 2`).
 
 - You can't have two open reports against the same person (409 with a friendly
   message). Once an admin marks it reviewed you can report them again.
 - If `groupId` is sent, both people must be in that group (400 otherwise).
-- Every admin gets an in-app notification (it links to `/admin#reports`). The
-  notification names the two people and the reason, never the details. Nothing
-  is emailed: the server has no mail sending.
-- Admins use `GET /api/admin/reports` (open first, newest first; includes both
-  names and emails, the ride's date and window, and how many reports the
-  reported person has received in total), `GET /api/admin/reports/summary`
-  (the open count, used for the badge next to the admin link) and
-  `PATCH /api/admin/reports/:id` with `{status: "reviewed" | "open"}`.
+- **What admins see.** Harassment, unsafe and fake_profile reports show at once.
+  Spam, no_show and other are saved but hidden until the same person has been
+  reported by 2 or more different people; then all of that person's reports
+  show. The list, the open-count badge and the admin notification all follow this
+  (`visibleReportsFilter`). A person reported by 2+ different people is
+  highlighted on the card.
+- Every admin gets an in-app notification for a visible report (it links to
+  `/admin#reports`). It names the two people and the reason, never the details.
+  Nothing is emailed: the server has no mail sending.
+- **Thank-you.** The first time an admin marks a report reviewed, the reporter
+  gets "We looked at your report. Thank you for telling us." It never says what
+  was decided, and is not sent again after reopen and re-review.
+- Admin routes (all behind `requireAdmin`): `GET /api/admin/reports` (open first,
+  newest first; both names and emails, the ride's date and window, the person's
+  total reports and how many different people reported them),
+  `GET /api/admin/reports/summary` (open count for the badge),
+  `PATCH /api/admin/reports/:id` with `{status}`, and
+  `POST /api/admin/users/:userId/suspend` and `.../lift-suspension`.
 - The group page only opens for members of that group, so the admin page shows
   the ride as text (date, window, status, short group id) rather than a link.
-- `npm run test:db` (in `server/`) runs the end-to-end test of all this on a
-  throwaway `hs_scratch_*` database. It isn't part of `npm test`.
+
+**Suspension** (`lib/suspension.js`, `middleware/profile.js`). `User.suspendedUntil`,
+`suspendedAt`, `suspendedReason`, `suspendedBy` (an admin's uid, or `"auto"`).
+Until the date passes the person can sign in and browse, but posting a request,
+proposing and accepting a group return 403 with `code: "suspended"` and a message
+with the end date in IST (`requireNotSuspended`, next to `requireVerified`). There
+is no job: the date is simply compared with now. Suspending someone takes them
+out of their proposed and confirmed groups the way leaving does, cancels their
+open requests, skips their usual rides and keeps them out of matching, and tells
+them in-app (never who reported them). An admin can suspend (7 days) or lift it
+from the report card; admins can't be suspended. **Auto-suspend:** when 5 different
+people have reported someone within 30 days (any reason, hidden or not), they are
+suspended for 7 days. Someone already suspended is not suspended again or
+extended, and after it ends only reports made after it began count, so one pile of
+reports causes one suspension.
+
+`npm run test:db` (in `server/`) runs the end-to-end tests of all this on a
+throwaway `hs_scratch_*` database. They aren't part of `npm test`.
 
 ## Privacy
 

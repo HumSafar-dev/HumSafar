@@ -12,7 +12,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { api, apiBlob } from "@/lib/api";
 import { useApiData } from "@/lib/useApiData";
 import Chip from "@/components/ui/Chip";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatIST } from "@/lib/dates";
+import { SUSPENSION_DAYS } from "@/lib/suspension";
 
 export default function AdminPage() {
   const { profile } = useAuth();
@@ -112,11 +113,34 @@ function ReportCard({ report: r, onChanged }) {
     }
   }
 
+  const suspendedUntil = r.reported.suspendedUntil ? new Date(r.reported.suspendedUntil) : null;
+  const repeat = r.reported.distinctReporters >= 2;
+
+  async function suspend(lift) {
+    if (!lift && !window.confirm(`Suspend ${r.reported.name} for ${SUSPENSION_DAYS} days? They will be taken out of their rides and can't post or join until then.`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/admin/users/${r.reported.id}/${lift ? "lift-suspension" : "suspend"}`, { method: "POST" });
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Panel color={isOpen ? "yellow" : "paper"}>
+      {repeat && (
+        <p className="bg-pink border-[3px] border-ink px-3 py-2 mb-3 font-accent uppercase text-sm tracking-[0.04em]">
+          {r.reported.distinctReporters} people reported this person
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Chip color={isOpen ? "pink" : "paper"}>{isOpen ? "open" : "reviewed"}</Chip>
         <Chip color="ink">{r.reasonLabel}</Chip>
+        {suspendedUntil && <Chip color="blue">suspended until {formatIST(suspendedUntil)}</Chip>}
         <span className="font-mono text-xs uppercase">{istTime(r.createdAt)} IST</span>
       </div>
       <p className="font-bold text-lg mt-3">
@@ -136,6 +160,15 @@ function ReportCard({ report: r, onChanged }) {
         <SmallButton color={isOpen ? "pink" : "paper"} onClick={() => setStatus(isOpen ? "reviewed" : "open")} disabled={busy}>
           {isOpen ? "Mark reviewed" : "Reopen"}
         </SmallButton>
+        {suspendedUntil ? (
+          <SmallButton color="paper" onClick={() => suspend(true)} disabled={busy}>
+            Lift suspension
+          </SmallButton>
+        ) : (
+          <SmallButton color="blue" onClick={() => suspend(false)} disabled={busy}>
+            Suspend for {SUSPENSION_DAYS} days
+          </SmallButton>
+        )}
       </div>
       <Notice>{error}</Notice>
     </Panel>

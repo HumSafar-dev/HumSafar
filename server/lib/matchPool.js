@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import { computeGroups } from "../matching/matching.js";
 import { toMatchInput } from "./views.js";
 import { todayIST } from "./time.js";
+import { activeSuspensionEnd } from "./safetyRules.js";
 
 /**
  * Computes groups for every open request on today or later.
@@ -15,7 +16,8 @@ export async function loadMatches() {
         .populate("user")
         .sort({ createdAt: 1 });
 
-    const live = docs.filter((d) => d.user); // skip orphans
+    // Skip orphans, and people who are suspended right now.
+    const live = docs.filter((d) => d.user && !activeSuspensionEnd(d.user));
     const userIds = [...new Set(live.map((d) => String(d.user._id)))];
     const blockers = await User.find({ _id: { $in: userIds }, "blocked.0": { $exists: true } }, "blocked");
 

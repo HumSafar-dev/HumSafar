@@ -5,7 +5,9 @@ import Report from "../models/Report.js";
 import RideGroup from "../models/RideGroup.js";
 import { requireProfile } from "../middleware/profile.js";
 import { removeMember } from "../lib/groupActions.js";
-import { DUPLICATE_REPORT_MESSAGE, adminAlertText, adminUserIds } from "../lib/reports.js";
+import { DUPLICATE_REPORT_MESSAGE, OPEN, adminAlertText, adminUserIds, distinctReporterCount } from "../lib/reports.js";
+import { isReportVisible } from "../lib/safetyRules.js";
+import { maybeAutoSuspend } from "../lib/suspension.js";
 import { notify } from "../lib/notify.js";
 
 const router = express.Router();
@@ -37,7 +39,7 @@ router.post("/report", async (req, res) => {
             group = req.body.groupId;
         }
 
-        if (await Report.exists({ reporter: req.me._id, reported: other._id, status: "open" })) {
+        if (await Report.exists({ reporter: req.me._id, reported: other._id, ...OPEN })) {
             return res.status(409).json({ error: DUPLICATE_REPORT_MESSAGE });
         }
 
@@ -49,9 +51,15 @@ router.post("/report", async (req, res) => {
             details: req.body.details || "",
         });
 
-        // Tell every admin (never fails the report itself).
-        const admins = await adminUserIds().catch(() => []);
-        if (admins.length) await notify(admins, "report", adminAlertText(req.me.name, other.name, report.reason), "/admin#reports");
+        // Tell every admin, but only about reports they can see (never fails the report itself).
+        const reporters = await distinctReporterCount(other._id);
+        if (isReportVisible(report.reason, reporters)) {
+            const admins = await adminUserIds().catch(() => []);
+            if (admins.length) await notify(admins, "report", adminAlertText(req.me.name, other.name, report.reason, reporters), "/admin#reports");
+        }
+
+        // Enough different people reporting the same person in a short time suspends them for a while.
+        await maybeAutoSuspend(other).catch((err) => console.error("auto-suspend failed:", err.message));
 
         res.status(201).json({ id: report._id });
     } catch (err) {
