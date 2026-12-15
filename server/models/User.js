@@ -20,7 +20,6 @@ const userSchema = new mongoose.Schema(
             enum: ["unverified", "pending", "verified"],
             default: "unverified",
         },
-        isAdmin: { type: Boolean, default: false },
         ratingAvg: { type: Number, default: 0 },
         ratingCount: { type: Number, default: 0 },
         // People I have blocked: never matched, never chatted with

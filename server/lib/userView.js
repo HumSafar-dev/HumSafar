@@ -1,10 +1,9 @@
 import { collegeView } from "./collegeDb.js";
+import { isAdminEmail } from "../middleware/admin.js";
 
 // A user's own profile, as the API returns it to them.
-export function isAdminUser(user) {
-    const admins = (process.env.ADMIN_EMAILS || "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
-    return user.isAdmin || admins.includes(user.email);
-}
+// Only ADMIN_EMAILS decides (see middleware/admin.js).
+export const isAdminUser = (user) => isAdminEmail(user.email);
 
 export function userView(user) {
     return {

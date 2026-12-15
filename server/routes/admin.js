@@ -2,17 +2,13 @@ import express from "express";
 import mongoose from "mongoose";
 import User from "../models/User.js";
 import IdPhoto from "../models/IdPhoto.js";
-import { requireProfile } from "../middleware/profile.js";
-import { isAdminUser } from "../lib/userView.js";
+import { requireAdmin } from "../middleware/admin.js";
 import { notify } from "../lib/notify.js";
 import College from "../models/College.js";
 import { collegeView, linkLegacyColleges, suggestedBy } from "../lib/collegeDb.js";
 
 const router = express.Router();
-router.use(requireProfile, (req, res, next) => {
-    if (!isAdminUser(req.me)) return res.status(403).json({ error: "Admins only" });
-    next();
-});
+router.use(requireAdmin); // everything below is for admins only
 
 // GET /api/admin/verifications -> people waiting for approval
 router.get("/verifications", async (req, res) => {

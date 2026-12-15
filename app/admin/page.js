@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import PageShell, { PageTitle } from "@/components/PageShell";
 import SignInGate from "@/components/SignInGate";
@@ -11,22 +12,46 @@ import { api, apiBlob } from "@/lib/api";
 import { useApiData } from "@/lib/useApiData";
 
 export default function AdminPage() {
+  const { profile } = useAuth();
   return (
-    <PageShell center="admin">
-      <PageTitle title="admin">approve colleges and student ID photos.</PageTitle>
+    <PageShell center={profile?.isAdmin ? "admin" : "not allowed"}>
       <SignInGate>
-        <Colleges />
-        <Verifications />
+        <AdminArea />
       </SignInGate>
     </PageShell>
   );
 }
 
-function Colleges() {
+// Anyone who isn't an admin gets a plain page. The admin parts below are never
+// mounted for them, so nothing from /api/admin is even requested.
+function AdminArea() {
   const { profile } = useAuth();
-  const { data, error, reload } = useApiData(profile.isAdmin ? "/admin/colleges?status=pending" : null);
+  if (!profile.isAdmin) {
+    return (
+      <div className="py-10">
+        <h1 className="font-display font-bold lowercase" style={{ fontSize: "46px", lineHeight: 0.9, letterSpacing: "-0.03em" }}>
+          not allowed
+        </h1>
+        <p className="font-bold mt-3">This page is for admins only.</p>
+        <Link href="/" className="underline font-accent uppercase text-sm mt-4 inline-block">
+          back home
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <>
+      <PageTitle title="admin">approve colleges and student ID photos.</PageTitle>
+      <Colleges />
+      <Verifications />
+    </>
+  );
+}
 
-  if (!profile.isAdmin || !data) return error ? <Notice>{error}</Notice> : null;
+function Colleges() {
+  const { data, error, reload } = useApiData("/admin/colleges?status=pending");
+
+  if (!data) return error ? <Notice>{error}</Notice> : null;
   return (
     <section className="mb-10">
       <h2 className="font-accent text-xl uppercase mb-3">colleges ({data.length})</h2>
@@ -139,10 +164,8 @@ function MergeSearch({ onPick }) {
 }
 
 function Verifications() {
-  const { profile } = useAuth();
-  const { data, error, reload } = useApiData(profile.isAdmin ? "/admin/verifications" : null);
+  const { data, error, reload } = useApiData("/admin/verifications");
 
-  if (!profile.isAdmin) return <Notice>admins only.</Notice>;
   if (!data) return <Notice kind="info">{error || "loading…"}</Notice>;
   if (data.length === 0) return <p className="font-mono text-xs uppercase">nobody is waiting for ID approval.</p>;
 
