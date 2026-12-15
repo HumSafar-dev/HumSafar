@@ -29,6 +29,9 @@ function setup() {
         M.RideGroup = (await import("../models/RideGroup.js")).default;
         M.RideRequest = (await import("../models/RideRequest.js")).default;
         M.Notification = (await import("../models/Notification.js")).default;
+        M.IdPhoto = (await import("../models/IdPhoto.js")).default;
+        M.College = (await import("../models/College.js")).default;
+        M.AuditLog = (await import("../models/AuditLog.js")).default;
         M.rules = await import("../lib/safetyRules.js");
         M.time = await import("../lib/time.js");
         const app = express();
@@ -395,4 +398,62 @@ test("auto-suspend: 5 different reporters within 30 days, once, not for one pers
     assert.ok(listed.length > 0);
     assert.ok(listed.every((x) => x.reported.distinctReporters === 7));
     assert.equal(forPerson(await adminList(), target).every((x) => x.reported.suspendedUntil === null), true);
+});
+
+test("admin actions are written to an audit trail that only admins can read", opts, async () => {
+    await setup();
+    await M.AuditLog.deleteMany({});
+    const [asha, ravi, pendingA, pendingB] = [await person("AuditAsha"), await person("AuditRavi"), await person("PendingOne"), await person("PendingTwo")];
+    for (const p of [pendingA, pendingB]) {
+        await M.User.updateOne({ _id: p.doc._id }, { verificationStatus: "pending" });
+        await M.IdPhoto.create({ user: p.doc._id, contentType: "image/jpeg", data: Buffer.from("x".repeat(300)) });
+    }
+    const college = await M.College.create({ name: "Test Institute", normalizedName: `test-institute-${Date.now()}`, city: "Surat", location: { type: "Point", coordinates: [72.8, 21.2] }, status: "pending" });
+    const reportId = (await report(asha, ravi, "unsafe")).body.id;
+
+    const adminId = (await M.User.findOne({ firebaseUid: ADMIN.uid }))._id;
+    await call(ADMIN, "POST", `/api/admin/verifications/${pendingA.id}/approve`);
+    await call(ADMIN, "POST", `/api/admin/verifications/${pendingB.id}/reject`, { reason: "photo is blurry" });
+    await call(ADMIN, "POST", `/api/admin/colleges/${college._id}/approve`);
+    await call(ADMIN, "PATCH", `/api/admin/reports/${reportId}`, { status: "reviewed" });
+    await call(ADMIN, "PATCH", `/api/admin/reports/${reportId}`, { status: "open" });
+    await call(ADMIN, "POST", `/api/admin/users/${ravi.id}/suspend`);
+    await call(ADMIN, "POST", `/api/admin/users/${ravi.id}/lift-suspension`);
+    // a refused action leaves no line
+    await call(ADMIN, "POST", `/api/admin/verifications/${pendingA.id}/approve`); // not pending any more: 404
+
+    const r = await call(ADMIN, "GET", "/api/admin/audit");
+    assert.equal(r.status, 200);
+    const lines = r.body;
+    assert.deepEqual(lines.map((l) => l.action), [
+        "suspension_lifted", "user_suspended", "report_reopened", "report_reviewed", "college_approved", "verification_rejected", "verification_approved",
+    ]); // newest first
+    assert.ok(lines.every((l) => l.who === "Boss"));
+    const by = Object.fromEntries(lines.map((l) => [l.action, l]));
+    assert.equal(by.verification_approved.target, "PendingOne");
+    assert.equal(by.verification_rejected.target, "PendingTwo");
+    assert.equal(by.verification_rejected.note, "photo is blurry");
+    assert.equal(by.college_approved.target, "Test Institute");
+    assert.equal(by.user_suspended.target, "AuditRavi");
+    assert.equal(by.user_suspended.note, "7 days");
+    assert.equal(by.report_reviewed.target, "AuditRavi");
+    assert.ok(by.verification_approved.at);
+
+    // automatic suspensions are logged as such
+    const victim = await person("AutoAudit");
+    for (let i = 0; i < 5; i++) await report(await person(`AutoAuditor${i}`), victim, "spam");
+    const auto = (await call(ADMIN, "GET", "/api/admin/audit")).body[0];
+    assert.equal(auto.action, "user_suspended");
+    assert.equal(auto.who, "automatically");
+    assert.equal(auto.target, "AutoAudit");
+
+    // only admins read it
+    assert.equal((await call(asha.who, "GET", "/api/admin/audit")).status, 403);
+    assert.equal((await call(null, "GET", "/api/admin/audit")).status, 401);
+
+    // a person who is later deleted shows as "Deleted user" in the log (names are looked up, not copied)
+    await M.User.updateOne({ _id: ravi.doc._id }, { name: "Deleted user" });
+    const after = (await call(ADMIN, "GET", "/api/admin/audit")).body.find((l) => l.action === "report_reviewed");
+    assert.equal(after.target, "Deleted user");
+    assert.ok(adminId);
 });

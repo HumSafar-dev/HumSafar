@@ -3,7 +3,8 @@ import RideGroup from "../models/RideGroup.js";
 import RideRequest from "../models/RideRequest.js";
 import { removeMember } from "./groupActions.js";
 import { notify } from "./notify.js";
-import { SUSPENSION_DAYS, activeSuspensionEnd, shouldAutoSuspend, suspendedMessage, AUTO_SUSPEND_WINDOW_DAYS } from "./safetyRules.js";
+import { recordAudit } from "./audit.js";
+import { AUTO_SUSPEND_REPORTERS, AUTO_SUSPEND_WINDOW_DAYS, SUSPENSION_DAYS, activeSuspensionEnd, shouldAutoSuspend, suspendedMessage } from "./safetyRules.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -43,5 +44,7 @@ export async function maybeAutoSuspend(user, now = new Date()) {
     const since = new Date(now.getTime() - AUTO_SUSPEND_WINDOW_DAYS * DAY_MS);
     const reports = await Report.find({ reported: user._id, createdAt: { $gte: since } }, "reporter createdAt");
     if (!shouldAutoSuspend(reports, now, user.suspendedAt)) return null;
-    return suspendUser(user, { by: "auto", reason: "Reported by several different riders", now });
+    const until = await suspendUser(user, { by: "auto", reason: "Reported by several different riders", now });
+    await recordAudit({ adminUid: "auto", action: "user_suspended", targetType: "user", targetId: user._id, note: `${AUTO_SUSPEND_REPORTERS} different reporters in ${AUTO_SUSPEND_WINDOW_DAYS} days` });
+    return until;
 }

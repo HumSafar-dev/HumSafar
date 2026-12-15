@@ -63,7 +63,36 @@ function AdminTools() {
       <Reports state={reports} />
       <Colleges />
       <Verifications />
+      <AuditTrail />
     </>
+  );
+}
+
+// Who did what in this admin area, newest first.
+function AuditTrail() {
+  const { data, error } = useApiData("/admin/audit");
+  return (
+    <section className="mt-10">
+      <h2 className="font-accent text-xl uppercase mb-1">recent admin actions</h2>
+      <p className="font-mono text-xs uppercase mb-4">the latest 100. nothing here can be edited.</p>
+      {!data ? (
+        <Notice kind="info">{error || "loading…"}</Notice>
+      ) : data.length === 0 ? (
+        <p className="font-mono text-xs uppercase border-[3px] border-dashed border-ink p-6 text-center">nothing yet.</p>
+      ) : (
+        <ul className="border-[3px] border-ink">
+          {data.map((a) => (
+            <li key={a.id} className="px-3 py-2.5 border-b-[3px] border-ink last:border-b-0 bg-paper">
+              <p className="font-bold text-sm">
+                {a.who} {a.text} {a.target}
+                {a.note && <span className="font-normal"> ({a.note})</span>}
+              </p>
+              <p className="font-mono text-[10px] uppercase mt-0.5">{istTime(a.at)} IST</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

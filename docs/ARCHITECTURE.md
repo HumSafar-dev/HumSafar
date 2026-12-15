@@ -103,6 +103,18 @@ verified; tests check that no admin route is registered outside it. On the web,
 the admin link is only shown to admins, and `/admin` shows a plain "not allowed"
 page to everyone else without requesting any admin data.
 
+### Audit trail
+
+Every admin action writes one line to the `auditlogs` collection (`lib/audit.js`):
+approving or rejecting a student ID (with the reason), suspending or lifting a
+suspension, marking a report reviewed or reopened, and approving, merging or
+rejecting a college. Automatic suspensions are logged as "automatically". A line
+holds the admin's sign-in uid, the action, and the target by id (a college by
+name, since merging removes it, plus a short note); people's names are looked up
+when the log is shown, so a deleted account reads "Deleted user". It is shown at
+the bottom of `/admin` (`GET /api/admin/audit`, latest 100) and can't be edited
+from the app. A failed log write never undoes the action itself.
+
 ### Safety reports and suspension
 
 A rider reports someone from the group page (`POST /api/safety/report`). It is

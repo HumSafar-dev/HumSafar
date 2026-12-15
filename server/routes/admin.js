@@ -9,8 +9,9 @@ import College from "../models/College.js";
 import Report from "../models/Report.js";
 import RideGroup from "../models/RideGroup.js";
 import { OPEN, REPORTER_THANKS, reportView, visibleReportsFilter } from "../lib/reports.js";
-import { activeSuspensionEnd, formatIST } from "../lib/safetyRules.js";
+import { SUSPENSION_DAYS, activeSuspensionEnd, formatIST } from "../lib/safetyRules.js";
 import { liftSuspension, suspendUser } from "../lib/suspension.js";
+import { recentAudit, recordAudit } from "../lib/audit.js";
 import { collegeView, linkLegacyColleges, suggestedBy } from "../lib/collegeDb.js";
 
 const router = express.Router();
@@ -73,6 +74,7 @@ router.patch("/reports/:id", async (req, res) => {
         if (thank) report.reporterNotified = true;
         await report.save();
         if (thank) await notify(report.reporter, "report_reviewed", REPORTER_THANKS, "");
+        await recordAudit({ adminUid: req.user.uid, action: status === "reviewed" ? "report_reviewed" : "report_reopened", targetType: "user", targetId: report.reported, note: report.reason });
         res.json({ id: String(report._id), status: report.status, reviewedAt: report.reviewedAt || null });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -87,6 +89,7 @@ router.post("/users/:userId/suspend", async (req, res) => {
         const already = activeSuspensionEnd(user);
         if (already) return res.status(409).json({ error: `Already suspended until ${formatIST(already)}.` });
         const until = await suspendUser(user, { by: req.user.uid, reason: "Suspended by an admin after a safety report" });
+        await recordAudit({ adminUid: req.user.uid, action: "user_suspended", targetType: "user", targetId: user._id, note: `${SUSPENSION_DAYS} days` });
         res.json({ suspendedUntil: until });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -100,6 +103,7 @@ router.post("/users/:userId/lift-suspension", async (req, res) => {
         if (!user) return;
         if (!activeSuspensionEnd(user)) return res.status(409).json({ error: "That person isn't suspended." });
         await liftSuspension(user);
+        await recordAudit({ adminUid: req.user.uid, action: "suspension_lifted", targetType: "user", targetId: user._id });
         res.json({ suspendedUntil: null });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -119,6 +123,15 @@ async function userToAct(req, res) {
     }
     return user;
 }
+
+// GET /api/admin/audit -> the latest admin actions: who did what to whom, newest first
+router.get("/audit", async (req, res) => {
+    try {
+        res.json(await recentAudit(100));
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 
 // GET /api/admin/verifications -> people waiting for approval, oldest first
 router.get("/verifications", async (req, res) => {
@@ -159,6 +172,7 @@ router.post("/verifications/:userId/approve", async (req, res) => {
         await user.save();
         await IdPhoto.deleteOne({ user: user._id }); // no need to keep it
         await notify(user._id, "verification", "You're verified. You can now post and join rides.", "/find-ride");
+        await recordAudit({ adminUid: req.user.uid, action: "verification_approved", targetType: "user", targetId: user._id });
         res.json({ ok: true });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -176,6 +190,7 @@ router.post("/verifications/:userId/reject", async (req, res) => {
         await user.save();
         await IdPhoto.deleteOne({ user: user._id });
         await notify(user._id, "verification", `Your ID photo wasn't accepted: ${reason}. Please upload a new one.`, "/profile#verify");
+        await recordAudit({ adminUid: req.user.uid, action: "verification_rejected", targetType: "user", targetId: user._id, note: reason });
         res.json({ ok: true });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -219,6 +234,7 @@ router.post("/colleges/:id/approve", async (req, res) => {
     await linkLegacyColleges();
     const by = await suggestedBy(college);
     if (by) await notify(by._id, "college", `${college.name} was added to the college list.`, "/profile");
+    await recordAudit({ adminUid: req.user.uid, action: "college_approved", targetType: "college", targetId: college._id, targetLabel: college.name });
     res.json({ ok: true });
 });
 
@@ -235,6 +251,7 @@ router.post("/colleges/:id/merge", async (req, res) => {
     const by = await suggestedBy(from);
     const told = new Set([...people.map((p) => String(p._id)), ...(by ? [String(by._id)] : [])]);
     await notify([...told], "college", `${from.name} is already listed as ${into.name}. We've switched you to it.`, "/profile");
+    await recordAudit({ adminUid: req.user.uid, action: "college_merged", targetType: "college", targetId: from._id, targetLabel: from.name, note: `into ${into.name}` });
     res.json({ ok: true, moved: people.length });
 });
 
@@ -248,6 +265,7 @@ router.post("/colleges/:id/reject", async (req, res) => {
     const by = await suggestedBy(college);
     const told = new Set([...people.map((p) => String(p._id)), ...(by ? [String(by._id)] : [])]);
     await notify([...told], "college", `We couldn't add "${college.name}". Please pick your college again.`, "/profile");
+    await recordAudit({ adminUid: req.user.uid, action: "college_rejected", targetType: "college", targetId: college._id, targetLabel: college.name });
     res.json({ ok: true });
 });
 
