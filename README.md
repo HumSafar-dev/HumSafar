@@ -20,6 +20,7 @@ cp .env.example .env        # fill in MONGODB_URI; add firebase-service-account.
 npm install
 npm run dev                 # http://localhost:4000
 npm test                    # matching engine and helper tests
+npm run test:db             # end-to-end tests on a throwaway hs_scratch_* database (uses MONGODB_URI)
 npm run import:colleges     # preview the CSV college import; add -- --insert to write it
 npm run seed:colleges       # older OpenStreetMap import (replaced by import:colleges)
 

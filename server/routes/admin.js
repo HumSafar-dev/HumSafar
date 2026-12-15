@@ -6,10 +6,61 @@ import { requireAdmin } from "../middleware/admin.js";
 import { notify } from "../lib/notify.js";
 import { cleanReason } from "../lib/verification.js";
 import College from "../models/College.js";
+import Report from "../models/Report.js";
+import RideGroup from "../models/RideGroup.js";
+import { reportView } from "../lib/reports.js";
 import { collegeView, linkLegacyColleges, suggestedBy } from "../lib/collegeDb.js";
 
 const router = express.Router();
 router.use(requireAdmin); // everything below is for admins only
+
+// GET /api/admin/reports/summary -> { open } (for the badge next to the admin link)
+router.get("/reports/summary", async (req, res) => {
+    res.json({ open: await Report.countDocuments({ status: "open" }) });
+});
+
+// GET /api/admin/reports -> open ones first, newest first inside each group
+router.get("/reports", async (req, res) => {
+    try {
+        const reports = await Report.find({}).sort({ status: 1, createdAt: -1 }).limit(200)
+            .populate("reporter", "name email").populate("reported", "name email");
+        const live = reports.filter((r) => r.reporter && r.reported); // skip reports whose users are gone
+
+        const totals = new Map(
+            (await Report.aggregate([
+                { $match: { reported: { $in: live.map((r) => r.reported._id) } } },
+                { $group: { _id: "$reported", n: { $sum: 1 } } },
+            ])).map((t) => [String(t._id), t.n])
+        );
+        const groups = await RideGroup.find({ _id: { $in: live.map((r) => r.group).filter(Boolean) } }, "status driverRequest")
+            .populate("driverRequest", "date earliest latest");
+        const rides = new Map(groups.map((g) => [String(g._id), {
+            status: g.status, date: g.driverRequest?.date, earliest: g.driverRequest?.earliest, latest: g.driverRequest?.latest,
+        }]));
+
+        res.json(live.map((r) => reportView(r, { total: totals.get(String(r.reported._id)) || 1, ride: rides.get(String(r.group)) })));
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// PATCH /api/admin/reports/:id { status: "reviewed" | "open" }
+router.patch("/reports/:id", async (req, res) => {
+    try {
+        const { status } = req.body;
+        if (!["reviewed", "open"].includes(status)) return res.status(400).json({ error: 'Status must be "reviewed" or "open"' });
+        const report = mongoose.isValidObjectId(req.params.id) ? await Report.findById(req.params.id) : null;
+        if (!report) return res.status(404).json({ error: "Report not found" });
+
+        report.status = status;
+        report.reviewedAt = status === "reviewed" ? new Date() : undefined;
+        report.reviewedBy = status === "reviewed" ? req.user.uid : "";
+        await report.save();
+        res.json({ id: String(report._id), status: report.status, reviewedAt: report.reviewedAt || null });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
 
 // GET /api/admin/verifications -> people waiting for approval, oldest first
 router.get("/verifications", async (req, res) => {

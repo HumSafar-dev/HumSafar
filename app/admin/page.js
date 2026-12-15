@@ -11,6 +11,8 @@ import Notice from "@/components/ui/Notice";
 import { useAuth } from "@/lib/AuthContext";
 import { api, apiBlob } from "@/lib/api";
 import { useApiData } from "@/lib/useApiData";
+import Chip from "@/components/ui/Chip";
+import { formatDate } from "@/lib/dates";
 
 export default function AdminPage() {
   const { profile } = useAuth();
@@ -38,12 +40,105 @@ function AdminArea() {
       </div>
     );
   }
+  return <AdminTools />;
+}
+
+function AdminTools() {
+  const reports = useApiData("/admin/reports", { refreshMs: 60000 });
+  const open = (reports.data || []).filter((r) => r.status === "open").length;
   return (
     <>
-      <PageTitle title="admin">approve colleges and student ID photos.</PageTitle>
+      <PageTitle title="admin">check safety reports, colleges and student ID photos.</PageTitle>
+      <a
+        href="#reports"
+        className={`${open > 0 ? "bg-pink" : "bg-paper"} border-4 border-ink px-4 py-3 mb-8 flex flex-wrap items-center justify-between gap-2 no-underline text-ink`}
+        style={{ boxShadow: "6px 6px 0 #000000" }}
+      >
+        <span className="font-accent text-xl uppercase">
+          {open} open {open === 1 ? "report" : "reports"}
+        </span>
+        <span className="font-mono text-xs uppercase">{open > 0 ? "someone reported a rider. read them below ↓" : "nothing waiting"}</span>
+      </a>
+      <Reports state={reports} />
       <Colleges />
       <Verifications />
     </>
+  );
+}
+
+const istTime = (iso) =>
+  new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+// Safety reports from riders. Open ones first. "Mark reviewed" moves one down; "Reopen" brings it back.
+function Reports({ state: { data, error, reload } }) {
+  // When someone arrives from the notification (/admin#reports), scroll once the list has loaded.
+  useEffect(() => {
+    if (data && window.location.hash === "#reports") document.getElementById("reports")?.scrollIntoView();
+  }, [data]);
+
+  return (
+    <section id="reports" className="mb-10 scroll-mt-4">
+      <h2 className="font-accent text-xl uppercase mb-3">safety reports</h2>
+      {!data ? (
+        <Notice kind="info">{error || "loading…"}</Notice>
+      ) : data.length === 0 ? (
+        <p className="font-mono text-xs uppercase border-[3px] border-dashed border-ink p-6 text-center">no reports yet.</p>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {data.map((r) => (
+            <ReportCard key={r.id} report={r} onChanged={reload} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ReportCard({ report: r, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const isOpen = r.status === "open";
+
+  async function setStatus(status) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/admin/reports/${r.id}`, { method: "PATCH", body: { status } });
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel color={isOpen ? "yellow" : "paper"}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip color={isOpen ? "pink" : "paper"}>{isOpen ? "open" : "reviewed"}</Chip>
+        <Chip color="ink">{r.reasonLabel}</Chip>
+        <span className="font-mono text-xs uppercase">{istTime(r.createdAt)} IST</span>
+      </div>
+      <p className="font-bold text-lg mt-3">
+        {r.reporter.name} reported {r.reported.name}
+      </p>
+      <p className="font-mono text-xs uppercase mt-1 leading-[1.6]">
+        {r.reported.name} has {r.reported.totalReports} {r.reported.totalReports === 1 ? "report" : "reports"} in total
+        <br />
+        reporter {r.reporter.email} · reported {r.reported.email}
+        <br />
+        {r.ride ? `ride: ${formatDate(r.ride.date)} · ${r.ride.earliest}–${r.ride.latest} · ${r.ride.status} (group …${r.groupId.slice(-6)})` : "ride: not linked to a group"}
+      </p>
+      <p className="font-bold mt-3 border-[3px] border-ink bg-paper text-ink p-3 whitespace-pre-wrap break-words">
+        {r.details || <span className="font-normal">no details given.</span>}
+      </p>
+      <div className="flex gap-3 mt-4 flex-wrap">
+        <SmallButton color={isOpen ? "pink" : "paper"} onClick={() => setStatus(isOpen ? "reviewed" : "open")} disabled={busy}>
+          {isOpen ? "Mark reviewed" : "Reopen"}
+        </SmallButton>
+      </div>
+      <Notice>{error}</Notice>
+    </Panel>
   );
 }
 

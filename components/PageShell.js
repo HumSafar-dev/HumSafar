@@ -18,6 +18,9 @@ export default function PageShell({ center = "ahmedabad", children }) {
   // Unread count for the "my rides" link; only asked for once signed in with a profile.
   const { data: notes } = useApiData(profile ? "/notifications" : null, { refreshMs: 30000 });
   const unread = notes?.unread || 0;
+  // Admins see how many safety reports nobody has looked at yet.
+  const { data: reportCount } = useApiData(profile?.isAdmin ? "/admin/reports/summary" : null, { refreshMs: 30000 });
+  const openReports = reportCount?.open || 0;
   const links = profile?.isAdmin ? [...LINKS, { href: "/admin", label: "admin" }] : LINKS;
 
   return (
@@ -30,6 +33,11 @@ export default function PageShell({ center = "ahmedabad", children }) {
         {links.map((l) => (
           <Link key={l.href} href={l.href} className="underline">
             {l.label}
+            {l.href === "/admin" && openReports > 0 && (
+              <span className="ml-1.5 bg-pink border-2 border-ink px-1.5 text-xs no-underline inline-block" title="open safety reports">
+                {openReports}
+              </span>
+            )}
             {l.href === "/my-rides" && unread > 0 && (
               <span className="ml-1.5 bg-pink border-2 border-ink px-1.5 text-xs no-underline inline-block">{unread}</span>
             )}

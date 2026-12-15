@@ -5,6 +5,8 @@ import Report from "../models/Report.js";
 import RideGroup from "../models/RideGroup.js";
 import { requireProfile } from "../middleware/profile.js";
 import { removeMember } from "../lib/groupActions.js";
+import { DUPLICATE_REPORT_MESSAGE, adminAlertText, adminUserIds } from "../lib/reports.js";
+import { notify } from "../lib/notify.js";
 
 const router = express.Router();
 router.use(requireProfile);
@@ -20,17 +22,37 @@ async function findOther(req, res) {
 }
 
 // POST /api/safety/report { userId, reason, details?, groupId? }
+// One open report per person you are reporting; a new one is possible once an admin has reviewed it.
 router.post("/report", async (req, res) => {
     try {
         const other = await findOther(req, res);
         if (!other) return;
+
+        let group;
+        if (req.body.groupId) {
+            const shared = mongoose.isValidObjectId(req.body.groupId)
+                ? await RideGroup.exists({ _id: req.body.groupId, "members.user": { $all: [req.me._id, other._id] } })
+                : null;
+            if (!shared) return res.status(400).json({ error: "That ride group doesn't include both of you." });
+            group = req.body.groupId;
+        }
+
+        if (await Report.exists({ reporter: req.me._id, reported: other._id, status: "open" })) {
+            return res.status(409).json({ error: DUPLICATE_REPORT_MESSAGE });
+        }
+
         const report = await Report.create({
             reporter: req.me._id,
             reported: other._id,
-            group: mongoose.isValidObjectId(req.body.groupId) ? req.body.groupId : undefined,
+            group,
             reason: req.body.reason,
             details: req.body.details || "",
         });
+
+        // Tell every admin (never fails the report itself).
+        const admins = await adminUserIds().catch(() => []);
+        if (admins.length) await notify(admins, "report", adminAlertText(req.me.name, other.name, report.reason), "/admin#reports");
+
         res.status(201).json({ id: report._id });
     } catch (err) {
         res.status(400).json({ error: err.message });

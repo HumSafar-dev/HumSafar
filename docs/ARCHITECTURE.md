@@ -103,6 +103,29 @@ verified; tests check that no admin route is registered outside it. On the web,
 the admin link is only shown to admins, and `/admin` shows a plain "not allowed"
 page to everyone else without requesting any admin data.
 
+### Safety reports
+
+A rider reports someone from the group page (`POST /api/safety/report`). It is
+stored in the `reports` collection: reporter, reported person, optional group,
+reason, details, `status` (`open` or `reviewed`), and `reviewedAt` / `reviewedBy`
+(the admin's sign-in uid) once reviewed.
+
+- You can't have two open reports against the same person (409 with a friendly
+  message). Once an admin marks it reviewed you can report them again.
+- If `groupId` is sent, both people must be in that group (400 otherwise).
+- Every admin gets an in-app notification (it links to `/admin#reports`). The
+  notification names the two people and the reason, never the details. Nothing
+  is emailed: the server has no mail sending.
+- Admins use `GET /api/admin/reports` (open first, newest first; includes both
+  names and emails, the ride's date and window, and how many reports the
+  reported person has received in total), `GET /api/admin/reports/summary`
+  (the open count, used for the badge next to the admin link) and
+  `PATCH /api/admin/reports/:id` with `{status: "reviewed" | "open"}`.
+- The group page only opens for members of that group, so the admin page shows
+  the ride as text (date, window, status, short group id) rather than a link.
+- `npm run test:db` (in `server/`) runs the end-to-end test of all this on a
+  throwaway `hs_scratch_*` database. It isn't part of `npm test`.
+
 ## Privacy
 
 - Until a group is confirmed, other people see first names only, pickup and
