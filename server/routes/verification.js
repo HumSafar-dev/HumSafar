@@ -2,13 +2,14 @@ import express from "express";
 import IdPhoto from "../models/IdPhoto.js";
 import { requireProfile } from "../middleware/profile.js";
 import { parseIdPhoto } from "../lib/verification.js";
+import { rateLimit } from "../lib/rateLimit.js";
 
 const router = express.Router();
 router.use(requireProfile);
 
 // POST /api/verification/id-photo  { image: "data:image/jpeg;base64,..." }
 // Allowed when not verified yet, after a rejection, or to replace a photo that is still waiting.
-router.post("/id-photo", async (req, res) => {
+router.post("/id-photo", rateLimit({ max: 10, windowMs: 60 * 60 * 1000 }), async (req, res) => {
     try {
         if (req.me.verificationStatus === "verified") return res.status(409).json({ error: "You are already verified" });
         const { contentType, data } = parseIdPhoto(req.body.image);

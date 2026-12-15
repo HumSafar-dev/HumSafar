@@ -4,6 +4,7 @@ import RideRequest from "../models/RideRequest.js";
 import UsualRide from "../models/UsualRide.js";
 import { requireNotSuspended, requireProfile, requireVerified } from "../middleware/profile.js";
 import { hasEnded, hhmmToMinutes, todayIST } from "../lib/time.js";
+import { rateLimit } from "../lib/rateLimit.js";
 
 const router = express.Router();
 
@@ -23,7 +24,7 @@ export function validateRide(b, now = new Date()) {
 }
 
 // Create a ride request
-router.post("/", requireProfile, requireVerified, requireNotSuspended, async (req, res) => {
+router.post("/", requireProfile, requireVerified, requireNotSuspended, rateLimit({ max: 20, windowMs: 60 * 60 * 1000 }), async (req, res) => {
     try {
         // console.log("BODY:", req.body);
         const me = await User.findOne({ firebaseUid: req.user.uid });
@@ -81,7 +82,7 @@ router.get("/mine", async (req, res) => {
         const me = await User.findOne({ firebaseUid: req.user.uid });
         if (!me) return res.json([]);
 
-        const rides = await RideRequest.find({ user: me._id }).sort({ createdAt: -1 });
+        const rides = await RideRequest.find({ user: me._id }).sort({ createdAt: -1 }).limit(100);
         res.json(rides);
     } catch (err) {
         res.status(500).json({ error: err.message });

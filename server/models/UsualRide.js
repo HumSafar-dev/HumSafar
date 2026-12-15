@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const pointSchema = new mongoose.Schema(
     {
-        label: { type: String, required: true, trim: true },
+        label: { type: String, required: true, trim: true, maxlength: 300 },
         location: {
             type: { type: String, enum: ["Point"], default: "Point" },
             coordinates: { type: [Number], required: true }, // [lng, lat]

@@ -18,6 +18,8 @@ import { startMaintenance } from "./jobs/maintenance.js";
 import { createServer } from "http";
 import { attachSocket } from "./socket.js";
 import { allowedOrigins } from "./lib/config.js";
+import { errorHandler, guardProcess, mountBodyParsers, notFoundApi, requestLogger, securityHeaders } from "./lib/http.js";
+import { rateLimit } from "./lib/rateLimit.js";
 
 // Dev auth trusts any made-up user id. It must never run in production.
 if (process.env.ALLOW_DEV_AUTH === "true" && process.env.NODE_ENV === "production") {
@@ -25,7 +27,11 @@ if (process.env.ALLOW_DEV_AUTH === "true" && process.env.NODE_ENV === "productio
     process.exit(1);
 }
 
+guardProcess(); // a stray error is logged, not fatal
+
 const app = express();
+app.disable("x-powered-by");
+app.set("trust proxy", 1); // behind Render's proxy, so req.ip is the visitor's address
 const PORT = process.env.PORT || 4000;
 // The web app's address(es), from CLIENT_ORIGIN. Browsers on other addresses are refused.
 const ORIGINS = allowedOrigins();
@@ -40,7 +46,11 @@ app.use((req, res, next) => {
     if (req.method === "OPTIONS") return res.sendStatus(204);
     next();
 });
-app.use(express.json({ limit: "3mb" })); // 3 MB: ID photos arrive as base64
+app.use(securityHeaders());
+app.use(requestLogger());
+mountBodyParsers(app); // 100 KB for everything, 3 MB only for ID photos
+// A blunt guard per address; the sensitive routes have tighter limits of their own.
+app.use("/api", rateLimit({ max: 600, windowMs: 60 * 1000 }));
 app.use("/api/stats", statsRoutes); // public: no sign-in needed
 app.use("/api/rides", requireAuth, rideRoutes);
 app.use("/api/users", requireAuth, userRoutes);
@@ -61,6 +71,10 @@ app.get(["/health", "/api/health"], (req, res) => {
         db: mongoose.connection.readyState === 1 ? "connected" : "not connected",
     });
 });
+
+// Unknown API paths get JSON, and any error thrown in a route becomes a clean JSON 500.
+app.use("/api", notFoundApi);
+app.use(errorHandler());
 
 async function start() {
     await connectDB(process.env.MONGODB_URI);

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import RideGroup from "../models/RideGroup.js";
 import RideRequest from "../models/RideRequest.js";
 import { requireNotSuspended, requireProfile, requireVerified } from "../middleware/profile.js";
+import { rateLimit } from "../lib/rateLimit.js";
 import { loadMatches } from "../lib/matchPool.js";
 import { groupView } from "../lib/groupView.js";
 import { notify } from "../lib/notify.js";
@@ -39,7 +40,7 @@ async function viewOf(groupId, me) {
 // POST /api/groups/propose  { requestId }
 // Turns the match found for one of my requests into a proposal. Everyone else
 // in the group gets a notification and must accept.
-router.post("/propose", requireVerified, requireNotSuspended, async (req, res) => {
+router.post("/propose", requireVerified, requireNotSuspended, rateLimit({ max: 30, windowMs: 60 * 60 * 1000 }), async (req, res) => {
     try {
         await expireStaleProposals();
         const requestId = String(req.body.requestId);
@@ -75,7 +76,7 @@ router.get("/", async (req, res) => {
     try {
         await expireStaleProposals();
         const groups = await populateGroup(
-            RideGroup.find({ "members.user": req.me._id, status: { $ne: "cancelled" } }).sort({ createdAt: -1 })
+            RideGroup.find({ "members.user": req.me._id, status: { $ne: "cancelled" } }).sort({ createdAt: -1 }).limit(100)
         );
         res.json(groups.map((g) => groupView(g, req.me)));
     } catch (err) {
@@ -199,7 +200,7 @@ router.post("/:id/rate", async (req, res) => {
 
 // POST /api/groups/:id/sos { lat, lng }
 // Tells the group (in the chat and by notification) where the sender is.
-router.post("/:id/sos", async (req, res) => {
+router.post("/:id/sos", rateLimit({ max: 10, windowMs: 60 * 60 * 1000 }), async (req, res) => {
     try {
         const group = await loadMyGroup(req, res);
         if (!group) return;

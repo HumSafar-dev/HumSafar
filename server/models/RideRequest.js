@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const pointSchema = new mongoose.Schema(
     {
-        label: { type: String, required: true, trim: true },
+        label: { type: String, required: true, trim: true, maxlength: 300 },
         location: {
             type: { type: String, enum: ["Point"], default: "Point" },
             // GeoJSON order is [longitude, latitude]
@@ -48,6 +48,8 @@ const rideRequestSchema = new mongoose.Schema(
 // Lets MongoDB search by distance on the pickup point
 rideRequestSchema.index({ "src.location": "2dsphere" });
 rideRequestSchema.index({ date: 1, status: 1 });
+// "my requests" and the open-request lookups by person
+rideRequestSchema.index({ user: 1, status: 1, createdAt: -1 });
 // A usual ride posts at most one request per day
 rideRequestSchema.index({ usualRide: 1, date: 1 }, { unique: true, partialFilterExpression: { usualRide: { $exists: true } } });
 

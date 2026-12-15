@@ -16,7 +16,7 @@ router.get("/", requireProfile, async (req, res) => {
         const me = req.me;
         const { groups, waiting, unmatched, byId } = await loadMatches();
 
-        const mine = await RideRequest.find({ user: me._id, status: "open" }).sort({ createdAt: -1 });
+        const mine = await RideRequest.find({ user: me._id, status: "open" }).sort({ createdAt: -1 }).limit(50);
 
         const results = mine.map((request) => {
             const id = String(request._id);

@@ -8,7 +8,7 @@ router.use(requireProfile);
 
 // GET /api/usual -> my recurring rides
 router.get("/", async (req, res) => {
-    res.json(await UsualRide.find({ user: req.me._id, active: true }).sort({ createdAt: -1 }));
+    res.json(await UsualRide.find({ user: req.me._id, active: true }).sort({ createdAt: -1 }).limit(50));
 });
 
 // DELETE /api/usual/:id -> stop a recurring ride (already posted days stay)

@@ -9,6 +9,7 @@ import { DUPLICATE_REPORT_MESSAGE, OPEN, adminAlertText, adminUserIds, distinctR
 import { isReportVisible } from "../lib/safetyRules.js";
 import { maybeAutoSuspend } from "../lib/suspension.js";
 import { notify } from "../lib/notify.js";
+import { rateLimit } from "../lib/rateLimit.js";
 
 const router = express.Router();
 router.use(requireProfile);
@@ -25,7 +26,7 @@ async function findOther(req, res) {
 
 // POST /api/safety/report { userId, reason, details?, groupId? }
 // One open report per person you are reporting; a new one is possible once an admin has reviewed it.
-router.post("/report", async (req, res) => {
+router.post("/report", rateLimit({ max: 10, windowMs: 60 * 60 * 1000 }), async (req, res) => {
     try {
         const other = await findOther(req, res);
         if (!other) return;
@@ -70,7 +71,7 @@ router.post("/report", async (req, res) => {
 // POST /api/safety/block { userId }
 // You will never be matched or chat with them again. If you share an upcoming
 // ride with them, you are taken out of it.
-router.post("/block", async (req, res) => {
+router.post("/block", rateLimit({ max: 30, windowMs: 60 * 60 * 1000 }), async (req, res) => {
     try {
         const other = await findOther(req, res);
         if (!other) return;

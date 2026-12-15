@@ -158,6 +158,29 @@ reports causes one suspension.
 `npm run test:db` (in `server/`) runs the end-to-end tests of all this on a
 throwaway `hs_scratch_*` database. They aren't part of `npm test`.
 
+## Robustness (`server/lib/http.js`, `server/lib/rateLimit.js`)
+
+- **Bodies:** JSON is limited to 100 KB everywhere except `/api/verification`
+  (3 MB, for ID photos). Too big gives 413 and bad JSON gives 400, both as JSON.
+- **Errors:** anything thrown in a route ends in one handler that answers a plain
+  JSON 500 and logs the real error (path only, never the query or the body).
+  Unknown `/api` paths get a JSON 404. `unhandledRejection` and
+  `uncaughtException` are logged instead of stopping the server.
+- **Headers:** `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`
+  (plus HSTS in production), and no `X-Powered-By`. The web app sets its own in
+  `next.config.mjs`.
+- **Rate limits** (in memory, per signed-in person, reset when the server
+  restarts; written by hand, no package): 600 requests a minute per address on
+  `/api`; per hour 20 ride requests, 10 reports, 30 blocks, 30 proposals, 10 SOS
+  and 10 ID-photo uploads. Too many gives 429 with `Retry-After`. Chat has its own
+  limit (15 messages in 10 seconds).
+- **Logging:** one line per request (method, path, status, ms). The health check
+  is skipped.
+- **Limits and indexes:** name 100, UPI id 60, address labels 300 characters.
+  Lists are capped (requests 100, groups 100, matches 50, usual rides 50).
+  Indexes on `RideRequest(user, status, createdAt)`, `User.email` and
+  `Notification(user, createdAt)`.
+
 ## Privacy
 
 - Until a group is confirmed, other people see first names only, pickup and
