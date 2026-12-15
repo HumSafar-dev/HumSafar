@@ -1,5 +1,5 @@
 import Chip from "./ui/Chip";
-import { MODE_LABELS } from "@/lib/constants";
+import { MODE_LABELS, formatDate } from "@/lib/constants";
 
 // One person in a group: who they are, where they start, when they travel.
 // Locations carry an "approx" chip until the group is confirmed.

@@ -30,6 +30,12 @@ export function hasStarted(date, earliest, now = new Date()) {
     return !Number.isNaN(start) && start <= now.getTime();
 }
 
+// Is this ride's window over? (date + latest HH:MM, in IST, against `now`)
+export function hasEnded(date, latest, now = new Date()) {
+    const end = istDate(date, latest).getTime();
+    return !Number.isNaN(end) && end < now.getTime();
+}
+
 // 0 (Sunday) to 6 (Saturday) for a "YYYY-MM-DD" date.
 export function weekdayOf(date) {
     return new Date(`${date}T12:00:00${IST_OFFSET}`).getUTCDay();

@@ -8,7 +8,8 @@ import BrutalCheckField from "./brutal/BrutalCheckField";
 import BrutalRadioPill from "./brutal/BrutalRadioPill";
 import BrutalButton from "./brutal/BrutalButton";
 import Notice from "./ui/Notice";
-import { MODES, tomorrow } from "@/lib/constants";
+import { MODES } from "@/lib/constants";
+import { dateForWindow, defaultRideDate, formatDate, todayIST } from "@/lib/dates";
 
 const DAYS = [
   [1, "Mon"],
@@ -20,22 +21,26 @@ const DAYS = [
   [0, "Sun"],
 ];
 
-const initialState = {
+// A function, so the date is worked out when the form opens (and again after each
+// submit), not once when the page script loads.
+const makeInitialState = () => ({
   role: "joining",
   mode: "cab",
   sameGenderOnly: false,
   detourOk: false,
-  date: tomorrow(),
+  date: defaultRideDate(),
   earliest: "",
   latest: "",
   seats: 1,
   repeatDays: [],
-};
+});
 
 // Collects a ride request. Calls onSubmit with the shape the API expects:
 // { role, mode, seats, sameGenderOnly, detourOk, src, dst, date, earliest, latest, repeatDays }
 export default function RequestForm({ onSubmit, onFieldsChange, blockedReason }) {
-  const [fields, setFields] = useState(initialState);
+  const [fields, setFields] = useState(makeInitialState);
+  const [dateTouched, setDateTouched] = useState(false);
+  const [movedNote, setMovedNote] = useState(false);
   const [src, setSrc] = useState(null);
   const [dst, setDst] = useState(null);
   const [error, setError] = useState(null);
@@ -48,6 +53,20 @@ export default function RequestForm({ onSubmit, onFieldsChange, blockedReason })
 
   function update(key, value) {
     setFields((f) => ({ ...f, [key]: value }));
+  }
+
+  // The date starts on today. If the window they type has already passed today
+  // and they never picked a date themselves, move to tomorrow and say so.
+  function updateTime(key, value) {
+    const next = { ...fields, [key]: value };
+    if (!dateTouched) {
+      const moved = dateForWindow(next.date, next.latest || next.earliest);
+      if (moved !== next.date) {
+        next.date = moved;
+        setMovedNote(true);
+      }
+    }
+    setFields(next);
   }
 
   async function handleSubmit(e) {
@@ -73,7 +92,9 @@ export default function RequestForm({ onSubmit, onFieldsChange, blockedReason })
         latest: fields.latest,
         repeatDays: fields.repeatDays,
       });
-      setFields((f) => ({ ...initialState, mode: f.mode, role: f.role }));
+      setFields((f) => ({ ...makeInitialState(), mode: f.mode, role: f.role }));
+      setDateTouched(false);
+      setMovedNote(false);
       setSrc(null);
       setDst(null);
     } catch (err) {
@@ -140,10 +161,25 @@ export default function RequestForm({ onSubmit, onFieldsChange, blockedReason })
         className="grid gap-4"
         style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}
       >
-        <BrutalInput label="Date" type="date" required value={fields.date} onChange={(e) => update("date", e.target.value)} />
-        <BrutalInput label="Earliest time" type="time" required value={fields.earliest} onChange={(e) => update("earliest", e.target.value)} />
-        <BrutalInput label="Latest time" type="time" required value={fields.latest} onChange={(e) => update("latest", e.target.value)} />
+        <BrutalInput
+          label="Date"
+          type="date"
+          required
+          min={todayIST()}
+          value={fields.date}
+          onChange={(e) => {
+            setDateTouched(true);
+            setMovedNote(false);
+            update("date", e.target.value);
+          }}
+        />
+        <BrutalInput label="Earliest time" type="time" required value={fields.earliest} onChange={(e) => updateTime("earliest", e.target.value)} />
+        <BrutalInput label="Latest time" type="time" required value={fields.latest} onChange={(e) => updateTime("latest", e.target.value)} />
       </div>
+      <p className="font-mono text-[11px] uppercase tracking-[0.04em] -mt-2.5" data-testid="date-hint">
+        {movedNote ? "Today's time window has passed, so this is set for tomorrow. " : ""}
+        Riding on {formatDate(fields.date)} (India time)
+      </p>
 
       {askSeats && (
         <BrutalInput

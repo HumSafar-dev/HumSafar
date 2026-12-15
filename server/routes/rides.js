@@ -3,17 +3,18 @@ import User from "../models/User.js";
 import RideRequest from "../models/RideRequest.js";
 import UsualRide from "../models/UsualRide.js";
 import { requireProfile, requireVerified } from "../middleware/profile.js";
-import { hhmmToMinutes, todayIST } from "../lib/time.js";
+import { hasEnded, hhmmToMinutes, todayIST } from "../lib/time.js";
 
 const router = express.Router();
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function validateRide(b) {
+export function validateRide(b, now = new Date()) {
     if (!HHMM.test(b.earliest || "") || !HHMM.test(b.latest || "")) return "Times must look like 09:30";
     if (hhmmToMinutes(b.latest) < hhmmToMinutes(b.earliest)) return "Latest time can't be before earliest time";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || "")) return "Date must look like 2026-03-02";
-    if (b.date < todayIST()) return "That date has already passed";
+    if (b.date < todayIST(now)) return "That date has already passed";
+    if (hasEnded(b.date, b.latest, now)) return "That time window has already passed today";
     if (!(Number.isFinite(b.distanceKm) && b.distanceKm >= 0 && b.distanceKm <= 300)) return "Distance looks wrong";
     for (const p of [b.src, b.dst]) {
         if (!p || typeof p.lat !== "number" || typeof p.lng !== "number") return "Pickup and drop-off need coordinates";

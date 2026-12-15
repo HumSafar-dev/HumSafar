@@ -81,6 +81,15 @@ compares them with "now" (completing a ride, auto-closing old rides, posting
 usual rides, hiding past dates), goes through `server/lib/time.js` (`istDate`,
 `hasStarted`, `todayIST`, `addDays`), which writes the `+05:30` offset
 explicitly. The server's own timezone (Render is UTC) is never used.
+
+The browser follows the same rule in `lib/dates.js`: the ride form starts on
+today in IST (tomorrow only if there is no time left today, or if the window
+the person types has already passed), the date travels as the same
+"YYYY-MM-DD" string to the API and database, and cards show it with
+`formatDate`, which reads the string and never the device clock or zone. The
+server also refuses a request for today whose window has already ended.
+`npm test` in the project root checks this, including that the date shown
+matches the date sent under four device timezones.
 `lib/time.tz.test.js` runs the same checks under UTC, Asia/Kolkata,
 America/Los_Angeles and Pacific/Auckland with a fixed "now", including a window
 that just started and the minutes around midnight IST.
