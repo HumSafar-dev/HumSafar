@@ -11,7 +11,7 @@ import User from "../models/User.js";
 import Rating from "../models/Rating.js";
 import { postMessage } from "../lib/chat.js";
 import { messageView } from "../lib/chat.js";
-import { istDate } from "../lib/time.js";
+import { hasStarted } from "../lib/time.js";
 import { populateGroup, finishGroup, confirmIfReady, removeMember, expireStaleProposals } from "../lib/groupActions.js";
 
 const router = express.Router();
@@ -153,8 +153,8 @@ router.post("/:id/complete", async (req, res) => {
         if (group.status !== "confirmed") return res.status(409).json({ error: "Only a confirmed ride can be completed" });
 
         const driverRequest = await RideRequest.findById(group.driverRequest);
-        if (istDate(driverRequest.date, driverRequest.earliest) > new Date()) {
-            return res.status(409).json({ error: "The ride hasn't started yet" });
+        if (!hasStarted(driverRequest.date, driverRequest.earliest)) {
+            return res.status(409).json({ error: `The ride hasn't started yet. It starts on ${driverRequest.date} at ${driverRequest.earliest} (IST).` });
         }
         await finishGroup(group);
         res.json(await viewOf(group._id, req.me));

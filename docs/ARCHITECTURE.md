@@ -73,6 +73,18 @@ offer). A driver nobody matches is `waiting`. `matching.test.js` has the tests
 `lib/matchPool.js` is the thin layer that loads open requests from MongoDB,
 adds block lists, and calls the engine.
 
+## Time
+
+A ride's date and time are plain strings ("2026-12-15", "16:12") that always
+mean Indian Standard Time. Every place that turns them into a moment, or
+compares them with "now" (completing a ride, auto-closing old rides, posting
+usual rides, hiding past dates), goes through `server/lib/time.js` (`istDate`,
+`hasStarted`, `todayIST`, `addDays`), which writes the `+05:30` offset
+explicitly. The server's own timezone (Render is UTC) is never used.
+`lib/time.tz.test.js` runs the same checks under UTC, Asia/Kolkata,
+America/Los_Angeles and Pacific/Auckland with a fixed "now", including a window
+that just started and the minutes around midnight IST.
+
 ## Admins
 
 Only the emails in `ADMIN_EMAILS` are admins. An empty or missing list means
