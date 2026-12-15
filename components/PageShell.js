@@ -4,6 +4,7 @@ import Link from "next/link";
 import TopBar from "@/components/brutal/TopBar";
 import { useAuth } from "@/lib/AuthContext";
 import { useApiData } from "@/lib/useApiData";
+import FitHeading from "@/components/ui/FitHeading";
 
 const LINKS = [
   { href: "/find-ride", label: "find a ride" },
@@ -43,12 +44,7 @@ export default function PageShell({ center = "ahmedabad", children }) {
 export function PageTitle({ title, children }) {
   return (
     <div className="mb-6">
-      <h1
-        className="font-display font-bold lowercase"
-        style={{ margin: 0, fontSize: "46px", lineHeight: 0.9, letterSpacing: "-0.03em" }}
-      >
-        {title}
-      </h1>
+      <FitHeading max={46}>{title}</FitHeading>
       {children && <p className="font-bold mt-2.5 max-w-[520px]" style={{ fontSize: "17px", lineHeight: 1.3 }}>{children}</p>}
     </div>
   );

@@ -1,3 +1,4 @@
+import FitHeading from "@/components/ui/FitHeading";
 import TopBar from "@/components/brutal/TopBar";
 import MarqueeStrip from "@/components/brutal/MarqueeStrip";
 import StickerBadge from "@/components/brutal/StickerBadge";
@@ -35,19 +36,11 @@ export default function LandingPage() {
           <div className="relative z-[3]" style={{ minWidth: 0 }}>
             <EyebrowBadge>ride-matching for college kids</EyebrowBadge>
 
-            <h1
-              className="font-display font-bold lowercase text-ink"
-              style={{
-                margin: "22px 0 0",
-                fontSize: "clamp(48px, 7.6vw, 128px)",
-                lineHeight: 0.9,
-                letterSpacing: "-0.03em",
-                overflowWrap: "break-word",
-                paddingRight: "0.08em",
-              }}
-            >
-              humsafar
-            </h1>
+            <div style={{ marginTop: "22px" }}>
+              <FitHeading max={128} className="text-ink">
+                humsafar
+              </FitHeading>
+            </div>
 
             <p
               className="font-bold text-ink"

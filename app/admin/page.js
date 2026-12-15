@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import PageShell, { PageTitle } from "@/components/PageShell";
 import SignInGate from "@/components/SignInGate";
+import FitHeading from "@/components/ui/FitHeading";
 import Panel from "@/components/ui/Panel";
 import SmallButton from "@/components/ui/SmallButton";
 import Notice from "@/components/ui/Notice";
@@ -29,9 +30,7 @@ function AdminArea() {
   if (!profile.isAdmin) {
     return (
       <div className="py-10">
-        <h1 className="font-display font-bold lowercase" style={{ fontSize: "46px", lineHeight: 0.9, letterSpacing: "-0.03em" }}>
-          not allowed
-        </h1>
+        <FitHeading max={46}>not allowed</FitHeading>
         <p className="font-bold mt-3">This page is for admins only.</p>
         <Link href="/" className="underline font-accent uppercase text-sm mt-4 inline-block">
           back home
