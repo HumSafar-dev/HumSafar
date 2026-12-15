@@ -30,6 +30,11 @@ const userSchema = new mongoose.Schema(
         suspendedAt: Date,
         suspendedReason: { type: String, default: "" },
         suspendedBy: { type: String, default: "" }, // an admin's sign-in uid, or "auto"
+        // Which version of the privacy policy and terms the person agreed to, and when.
+        consentAt: Date,
+        consentVersion: String,
+        // Set when the person deleted their account: the record stays as an empty shell (see lib/accountDeletion.js).
+        deletedAt: Date,
         ratingAvg: { type: Number, default: 0 },
         ratingCount: { type: Number, default: 0 },
         // People I have blocked: never matched, never chatted with

@@ -5,6 +5,7 @@ import SignInGate from "@/components/SignInGate";
 import ProfileForm from "@/components/ProfileForm";
 import Panel from "@/components/ui/Panel";
 import VerificationPanel from "@/components/VerificationPanel";
+import DeleteAccount from "@/components/DeleteAccount";
 
 export default function ProfilePage() {
   return (
@@ -16,6 +17,9 @@ export default function ProfilePage() {
             <ProfileForm />
           </Panel>
           <VerificationPanel />
+        </div>
+        <div className="mt-7 max-w-[640px]">
+          <DeleteAccount />
         </div>
       </SignInGate>
     </PageShell>

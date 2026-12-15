@@ -45,6 +45,9 @@ export default function PageShell({ center = "ahmedabad", children }) {
         ))}
       </nav>
       <div className="px-6 pt-7 pb-12 max-w-[1200px] mx-auto">{children}</div>
+      <footer className="px-6 pb-8 max-w-[1200px] mx-auto font-mono text-xs uppercase">
+        <Link href="/privacy" className="underline">privacy</Link> · <Link href="/terms" className="underline">terms</Link>
+      </footer>
     </main>
   );
 }

@@ -181,6 +181,29 @@ throwaway `hs_scratch_*` database. They aren't part of `npm test`.
   Indexes on `RideRequest(user, status, createdAt)`, `User.email` and
   `Notification(user, createdAt)`.
 
+## Consent and deleting an account
+
+- **Consent.** The sign-up form has a required "I agree to the Terms and the
+  Privacy Policy" box, and `POST /api/users/me` refuses to create an account
+  without `acceptTerms: true`. The version agreed to is stored
+  (`consentAt`, `consentVersion`; the current version is `lib/consent.js`).
+  People who signed up earlier, or after the version is bumped, see a banner
+  with an "I agree" button (`POST /api/users/me/consent`); it doesn't block them.
+  The pages are `/privacy` and `/terms`. Set `NEXT_PUBLIC_CONTACT_EMAIL` when
+  building the web app to show a contact address on both.
+- **Deleting an account** (`DELETE /api/users/me` with `{"confirm": "DELETE"}`,
+  3 per hour; the button is on the profile page; `lib/accountDeletion.js`).
+  The account record stays as an empty shell ("Deleted user", no email, no
+  sign-in id, no college or UPI id) because other people's finished rides point
+  at it. Removed: ID photo, notifications, usual rides, chat messages, ratings
+  about the person, blocks, and every request that isn't part of someone else's
+  ride. They are taken out of any ride that hasn't happened yet, the way leaving
+  works. Kept but made vague: their requests inside rides other people took part
+  in (street cut off, points snapped to the ~550 m grid, as strangers already
+  saw them). Kept without any name or email: reports they filed or received, so a
+  complaint can't be erased by deleting the account. The Firebase sign-in account
+  is deleted too (skipped under dev auth).
+
 ## Privacy
 
 - Until a group is confirmed, other people see first names only, pickup and

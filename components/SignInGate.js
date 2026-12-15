@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import VerificationPanel from "./VerificationPanel";
 import VerifyNeeded from "./VerifyNeeded";
 import SuspendedNotice from "./SuspendedNotice";
+import ConsentNotice from "./ConsentNotice";
 import BrutalButton from "./brutal/BrutalButton";
 import ProfileForm from "./ProfileForm";
 import Notice from "./ui/Notice";
@@ -64,6 +65,7 @@ export default function SignInGate({ children, bare = false }) {
 
   return (
     <div>
+      <ConsentNotice />
       <SuspendedNotice profile={profile} className="mb-5" />
       {showBanner && <VerifyNeeded profile={profile} className="mb-5" />}
       {!bare && (

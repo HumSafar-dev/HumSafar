@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/lib/AuthContext";
 import BrutalInput from "./brutal/BrutalInput";
 import CollegePicker from "./CollegePicker";
@@ -18,6 +19,8 @@ export default function ProfileForm({ submitLabel = "Save profile", onSaved }) {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const isNew = !profile; // first-time setup: agreeing to the terms is part of it
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -25,7 +28,7 @@ export default function ProfileForm({ submitLabel = "Save profile", onSaved }) {
     setSaved(false);
     setSaving(true);
     try {
-      await saveProfile({ name: name.trim(), gender, collegeId: college?.id || null, upiId: upiId.trim() });
+      await saveProfile({ name: name.trim(), gender, collegeId: college?.id || null, upiId: upiId.trim(), ...(isNew && { acceptTerms: true }) });
       setSaved(true);
       onSaved?.();
     } catch (err) {
@@ -53,9 +56,19 @@ export default function ProfileForm({ submitLabel = "Save profile", onSaved }) {
         value={upiId}
         onChange={(e) => setUpiId(e.target.value)}
       />
+      {isNew && (
+        <label className="flex items-start gap-2.5 px-[13px] py-3 border-[3px] border-ink bg-paper font-bold text-sm cursor-pointer">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1" />
+          <span>
+            I am a college student aged 18 or over, and I agree to the{" "}
+            <Link href="/terms" target="_blank" className="underline">Terms</Link> and the{" "}
+            <Link href="/privacy" target="_blank" className="underline">Privacy Policy</Link>.
+          </span>
+        </label>
+      )}
       <Notice>{error}</Notice>
       {saved && <Notice kind="info">saved</Notice>}
-      <BrutalButton type="submit" size="submit" disabled={saving}>
+      <BrutalButton type="submit" size="submit" disabled={saving || (isNew && !agreed)}>
         {saving ? "Saving…" : submitLabel}
       </BrutalButton>
     </form>

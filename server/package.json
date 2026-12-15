@@ -8,7 +8,7 @@
     "start": "node server.js",
     "seed:colleges": "node scripts/seedColleges.js",
     "import:colleges": "node scripts/importColleges.js",
-    "test": "node --test matching/matching.test.js lib/chatRules.test.js lib/verification.test.js lib/fare.test.js lib/time.test.js lib/time.tz.test.js routes/rides.test.js lib/college.test.js lib/config.test.js middleware/admin.test.js middleware/gating.test.js lib/reports.test.js lib/safetyRules.test.js lib/http.test.js lib/limits.test.js",
+    "test": "node --test matching/matching.test.js lib/chatRules.test.js lib/verification.test.js lib/fare.test.js lib/time.test.js lib/time.tz.test.js routes/rides.test.js lib/college.test.js lib/config.test.js middleware/admin.test.js middleware/gating.test.js lib/reports.test.js lib/safetyRules.test.js lib/http.test.js lib/limits.test.js lib/accountDeletion.test.js",
     "test:db": "node scripts/runDbTests.js"
   },
   "keywords": [],
