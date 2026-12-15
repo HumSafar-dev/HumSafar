@@ -130,4 +130,8 @@ server/scripts/       one-off scripts (importColleges.js, seedColleges.js)
 
 ## Environment variables
 
-See `server/.env.example` and `.env.example` (web app).
+See `server/.env.example` and `.env.example` (web app). The API reads
+`CLIENT_ORIGIN` (allowed website addresses, for CORS and Socket.IO) and
+`FIREBASE_SERVICE_ACCOUNT_JSON` (used when `server/firebase-service-account.json`
+isn't there). The web app reads `NEXT_PUBLIC_API_URL` and, optionally,
+`NEXT_PUBLIC_SOCKET_URL`. Deployment: `render.yaml` and `docs/DEPLOY.md`.

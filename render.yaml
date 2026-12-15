@@ -1,0 +1,46 @@
+# Render Blueprint: two free web services. Secrets are NOT stored here;
+# every `sync: false` variable is asked for in the Render dashboard.
+# Steps: docs/DEPLOY.md
+services:
+  # ---- the API + chat (Express + Socket.IO), talks to MongoDB Atlas ----
+  - type: web
+    name: humsafar-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: ALLOW_DEV_AUTH # must stay false on a host
+        value: "false"
+      - key: MONGODB_URI
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: CLIENT_ORIGIN # the web app's address, e.g. https://humsafar-web.onrender.com
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: VERIFIED_EMAIL_DOMAINS
+        sync: false
+
+  # ---- the website (Next.js) ----
+  - type: web
+    name: humsafar-web
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_API_URL # the API's address, e.g. https://humsafar-api.onrender.com (needed at build time)
+        sync: false

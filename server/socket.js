@@ -13,8 +13,8 @@ const MAX_MESSAGES_PER_10S = 15;
 //   emit("join", { groupId }, ack)       -> ack({ ok } or { error })
 //   emit("message", { groupId, text }, ack)
 // and listens for "message" and "chat:closed".
-export function attachSocket(httpServer, corsOrigin) {
-    const io = new Server(httpServer, { cors: { origin: corsOrigin } });
+export function attachSocket(httpServer, allowedOrigins) {
+    const io = new Server(httpServer, { cors: { origin: allowedOrigins } });
     setIO(io);
 
     io.use(async (socket, next) => {

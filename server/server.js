@@ -17,6 +17,7 @@ import notificationRoutes from "./routes/notifications.js";
 import { startMaintenance } from "./jobs/maintenance.js";
 import { createServer } from "http";
 import { attachSocket } from "./socket.js";
+import { allowedOrigins } from "./lib/config.js";
 
 // Dev auth trusts any made-up user id. It must never run in production.
 if (process.env.ALLOW_DEV_AUTH === "true" && process.env.NODE_ENV === "production") {
@@ -26,12 +27,13 @@ if (process.env.ALLOW_DEV_AUTH === "true" && process.env.NODE_ENV === "productio
 
 const app = express();
 const PORT = process.env.PORT || 4000;
-// The Next.js site's address. Browsers on other addresses are refused.
-const CORS_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:3000";
+// The web app's address(es), from CLIENT_ORIGIN. Browsers on other addresses are refused.
+const ORIGINS = allowedOrigins();
 
 app.use((req, res, next) => {
+    res.set("Vary", "Origin");
+    if (ORIGINS.includes(req.headers.origin)) res.set("Access-Control-Allow-Origin", req.headers.origin);
     res.set({
-        "Access-Control-Allow-Origin": CORS_ORIGIN,
         "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Dev-Uid, X-Dev-Email",
         "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
     });
@@ -51,7 +53,8 @@ app.use("/api/admin", requireAuth, adminRoutes);
 app.use("/api/usual", requireAuth, usualRoutes);
 app.use("/api/notifications", requireAuth, notificationRoutes);
 
-app.get("/api/health", (req, res) => {
+// Render pings /health to see the service is up. /api/health is the same thing.
+app.get(["/health", "/api/health"], (req, res) => {
     res.json({
         status: "ok",
         app: "humsafar-api",
@@ -62,9 +65,9 @@ app.get("/api/health", (req, res) => {
 async function start() {
     await connectDB(process.env.MONGODB_URI);
     const httpServer = createServer(app);
-    attachSocket(httpServer, CORS_ORIGIN);
+    attachSocket(httpServer, ORIGINS);
     httpServer.listen(PORT, () => {
-        console.log(`API running on http://localhost:${PORT}`);
+        console.log(`API listening on port ${PORT}`);
         startMaintenance();
     });
 }

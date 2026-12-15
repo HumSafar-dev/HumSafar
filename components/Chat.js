@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
-import { API_URL, api, getToken } from "@/lib/api";
+import { SOCKET_URL, api, getToken } from "@/lib/api";
 import SmallButton from "./ui/SmallButton";
 import Notice from "./ui/Notice";
 
@@ -27,7 +27,7 @@ export default function Chat({ groupId, open, myUserId, onClosed }) {
       setLive(history.open);
       if (!history.open) return;
 
-      socket = io(API_URL, { auth: { token: await getToken() } });
+      socket = io(SOCKET_URL, { auth: { token: await getToken() } });
       socketRef.current = socket;
       socket.on("connect", () => {
         socket.emit("join", { groupId }, (res) => res?.error && setError(res.error));
