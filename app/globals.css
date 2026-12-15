@@ -100,3 +100,13 @@ body {
   border: 3px solid #000;
   box-shadow: 5px 5px 0 #000;
 }
+
+/* A clear outline for keyboard users on every control (the inputs have their own outline switched off). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 4px solid var(--color-blue) !important;
+  outline-offset: 2px;
+}

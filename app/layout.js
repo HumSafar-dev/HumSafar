@@ -1,5 +1,6 @@
 import { Anton, Space_Mono } from "next/font/google";
 import { AuthProvider } from "@/lib/AuthContext";
+import ColdStartNotice from "@/components/ColdStartNotice";
 import "./globals.css";
 
 // Clash Display + Satoshi aren't on Google Fonts -- pulled from Fontshare
@@ -18,7 +19,7 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata = {
-  title: "HumSafar",
+  title: { default: "HumSafar", template: "%s | HumSafar" },
   description: "Share the ride, split the fare.",
 };
 
@@ -36,6 +37,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-full flex flex-col">
+        <ColdStartNotice />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

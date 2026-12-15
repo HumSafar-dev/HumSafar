@@ -1,6 +1,6 @@
 import LegalPage, { ContactLine, Section } from "@/components/LegalPage";
 
-export const metadata = { title: "Terms | HumSafar" };
+export const metadata = { title: "Terms" };
 
 export default function TermsPage() {
   return (

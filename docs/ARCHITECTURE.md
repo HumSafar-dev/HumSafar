@@ -3,7 +3,7 @@
 Two programs that talk over HTTP and WebSockets.
 
 ```
-Browser (Next.js, Vercel)                         Server (Express, Render/Railway/etc.)
+Browser (Next.js, on Render)                     Server (Express, on Render)
   app/ pages  ──── fetch + Bearer token ────────▶  routes/  ─▶ models/ ─▶ MongoDB Atlas
   components/ ──── Socket.IO (chat) ────────────▶  socket.js
   Firebase Auth (Google sign-in)  ◀── verifies ID token ──  middleware/auth.js (firebase-admin)
@@ -192,6 +192,23 @@ throwaway `hs_scratch_*` database. They aren't part of `npm test`.
   Lists are capped (requests 100, groups 100, matches 50, usual rides 50).
   Indexes on `RideRequest(user, status, createdAt)`, `User.email` and
   `Notification(user, createdAt)`.
+
+## Screens and basics (`app/`, `components/`)
+
+- **Titles.** Each page has its own tab title (`metadata` in a small `layout.js`
+  per route, joined with "| HumSafar" by the template in `app/layout.js`).
+- **404 and errors.** `app/not-found.js` is the 404 page and `app/error.js` is
+  shown if a page breaks while drawing (with "Try again").
+- **Sleeping server.** The free host sleeps after 15 minutes. `lib/api.js` sends
+  every request through `lib/slowWatch.js`; if one waits more than 4 seconds, a
+  yellow "The server is waking up" strip (`components/ColdStartNotice.js`) shows
+  until it answers.
+- **Accessibility.** Labels are tied to their inputs (`BrutalInput`,
+  `BrutalSelect`, the address box), and every control gets a blue outline when
+  reached by keyboard (`app/globals.css`).
+- **Web headers.** `next.config.mjs` sets nosniff, frame, referrer and
+  permissions headers. There is no Content-Security-Policy yet: Google sign-in,
+  the map tiles and the fonts need an allow-list worked out first.
 
 ## Consent and deleting an account
 

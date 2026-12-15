@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { geocodeAddress } from "@/lib/geo";
 
 const DEBOUNCE_MS = 400;
@@ -22,6 +22,7 @@ export default function AddressAutocomplete({
   const shown = query.trim().length >= 3 ? suggestions : [];
   const [loading, setLoading] = useState(false);
   const debounceRef = useRef(null);
+  const inputId = useId();
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -52,8 +53,9 @@ export default function AddressAutocomplete({
 
   return (
     <div className="relative flex flex-col gap-[7px]">
-      <label className="font-accent text-sm tracking-[0.06em] uppercase">{label}</label>
+      <label htmlFor={inputId} className="font-accent text-sm tracking-[0.06em] uppercase">{label}</label>
       <input
+        id={inputId}
         type="text"
         required={required}
         value={query}

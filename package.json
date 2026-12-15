@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/dates.test.js"
+    "test": "node --test lib/dates.test.js lib/slowWatch.test.js"
   },
   "dependencies": {
     "firebase": "^12.18.0",

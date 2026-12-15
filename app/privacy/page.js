@@ -1,6 +1,6 @@
 import LegalPage, { ContactLine, Section } from "@/components/LegalPage";
 
-export const metadata = { title: "Privacy policy | HumSafar" };
+export const metadata = { title: "Privacy policy" };
 
 export default function PrivacyPage() {
   return (
